@@ -1,8 +1,8 @@
 import { Link } from "react-router-dom";
 import { ShieldCheck, RotateCcw, CheckCircle2, AlertCircle, Phone } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
-import SEO from "../../../../components/SEO";
-import PageTransition from "../../../../components/PageTransition";
+import SEO from "../../../components/SEO";
+import PageTransition from "../../../components/PageTransition";
 import TechGadgetsLayout from "../components/TechGadgetsLayout";
 
 export default function WarrantyPage() {

@@ -11,12 +11,12 @@ import {
 } from 'lucide-react';
 import CountUpNumber from '../../components/CountUpNumber';
 import DemoTopBar from '../DemoTopBar';
-import heroPlumbingImg from '../../assets/plumbing/plumbing-hero.jpg';
-import residentialPlumbingImg from '../../assets/plumbing/plumbing-residential.jpg';
-import drainPlumbingImg from '../../assets/plumbing/plumbing-drain.jpg';
-import heaterCommercialPlumbingImg from '../../assets/plumbing/plumbing-heater-commercial.jpg';
-import solderingPlumbingImg from '../../assets/plumbing/plumbing-soldering.jpg';
-import inspectionPlumbingImg from '../../assets/plumbing/plumbing-inspection.jpg';
+import heroPlumbingImg from './assets/plumbing-hero.jpg';
+import residentialPlumbingImg from './assets/plumbing-residential.jpg';
+import drainPlumbingImg from './assets/plumbing-drain.jpg';
+import heaterCommercialPlumbingImg from './assets/plumbing-heater-commercial.jpg';
+import solderingPlumbingImg from './assets/plumbing-soldering.jpg';
+import inspectionPlumbingImg from './assets/plumbing-inspection.jpg';
 import './plumbing.css';
 
 /**

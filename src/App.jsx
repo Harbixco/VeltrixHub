@@ -14,8 +14,8 @@ import Login from "./pages/Login";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { AuthProvider } from "./context/AuthContext";
 import NotFound from "./pages/NotFound";
-import FashionDemoPage from "./pages/demos/fashion";
-import PerfumesDemoPage from "./pages/demos/perfumes";
+import FashionDemoPage from "./demos/fashion/FashionDemoPage";
+import PerfumesDemoPage from "./demos/perfumes/PerfumesDemoPage";
 import TechGadgetsPage, {
   ProductsPage,
   CategoriesPage,
@@ -27,7 +27,7 @@ import TechGadgetsPage, {
   VerificationPage,
   FaqsPage,
   TermsPage,
-} from "./pages/demos/Tech-Gadgets";
+} from "./demos/Tech-Gadgets";
 import FloatingWhatsApp from "./components/FloatingWhatsApp";
 import AIChatWidget from "./components/AIChatWidget";
 

@@ -72,7 +72,7 @@ export default function VeltrixFloatingCTA() {
                 Selling Clothes or Running a Fashion Brand?
               </p>
               <p className="text-[11px] text-gray-300 leading-relaxed">
-                We build turnkey, high-converting luxury clothing e-commerce stores with Paystack & WhatsApp checkout in 3–5 days.
+                We build custom online clothing stores with Paystack and WhatsApp checkout in 3–5 days.
               </p>
             </div>
 

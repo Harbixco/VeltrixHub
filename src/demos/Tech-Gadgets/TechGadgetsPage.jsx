@@ -1,5 +1,5 @@
-import SEO from "../../../components/SEO";
-import PageTransition from "../../../components/PageTransition";
+import SEO from "../../components/SEO";
+import PageTransition from "../../components/PageTransition";
 
 // Tech-Gadgets Components
 import TechGadgetsLayout from "./components/TechGadgetsLayout";

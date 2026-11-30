@@ -126,13 +126,13 @@ export default function IndustryDemosSection() {
         {/* Section Header */}
         <div className="max-w-3xl mb-12 sm:mb-16">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-blue-500/10 text-blue-400 border border-blue-500/20 mb-4">
-            <span>LIVE INTERACTIVE INDUSTRY PROTOTYPES</span>
+            <span>WEBSITE TEMPLATES</span>
           </div>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight leading-tight mb-4">
-            Purpose-Built Websites Engineered for High-Conversion Nigerian Industries
+            Sample Websites Built for Nigerian Businesses
           </h2>
           <p className="text-slate-400 text-base sm:text-lg leading-relaxed">
-            We do not build generic templates. Explore our interactive live prototypes tailored specifically to client psychology, mobile intent, and high-ticket sales across Nigeria.
+            Explore sample websites built for different industries. Choose a design you like, and we will customize it with your content and branding.
           </p>
         </div>
 

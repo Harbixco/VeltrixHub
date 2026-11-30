@@ -1,8 +1,8 @@
 import { useState, useMemo } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { Search, ShoppingCart, Star, Eye, Filter, ArrowLeft } from "lucide-react";
-import SEO from "../../../../components/SEO";
-import PageTransition from "../../../../components/PageTransition";
+import SEO from "../../../components/SEO";
+import PageTransition from "../../../components/PageTransition";
 import TechGadgetsLayout from "../components/TechGadgetsLayout";
 import { POPULAR_PRODUCTS, formatNaira } from "../data/mobilexData";
 import { useTechGadgets } from "../context/TechGadgetsContext";

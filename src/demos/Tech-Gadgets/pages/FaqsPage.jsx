@@ -2,8 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { HelpCircle, ChevronDown, MessageSquare } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
-import SEO from "../../../../components/SEO";
-import PageTransition from "../../../../components/PageTransition";
+import SEO from "../../../components/SEO";
+import PageTransition from "../../../components/PageTransition";
 import TechGadgetsLayout from "../components/TechGadgetsLayout";
 
 export default function FaqsPage() {

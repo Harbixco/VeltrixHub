@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Truck, CheckCircle2, ShieldCheck, MapPin, Clock } from "lucide-react";
-import SEO from "../../../../components/SEO";
-import PageTransition from "../../../../components/PageTransition";
+import SEO from "../../../components/SEO";
+import PageTransition from "../../../components/PageTransition";
 import TechGadgetsLayout from "../components/TechGadgetsLayout";
 
 export default function ShippingPage() {

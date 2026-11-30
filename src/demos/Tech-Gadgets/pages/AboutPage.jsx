@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Building2, ShieldCheck, Truck, Users, CheckCircle, Award, Star } from "lucide-react";
-import SEO from "../../../../components/SEO";
-import PageTransition from "../../../../components/PageTransition";
+import SEO from "../../../components/SEO";
+import PageTransition from "../../../components/PageTransition";
 import TechGadgetsLayout from "../components/TechGadgetsLayout";
 
 export default function AboutPage() {

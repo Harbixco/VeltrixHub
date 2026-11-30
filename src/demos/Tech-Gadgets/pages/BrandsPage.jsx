@@ -2,8 +2,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { Award, CheckCircle2, ArrowRight } from "lucide-react";
 import { FaApple } from "react-icons/fa";
 import { SiGoogle, SiXiaomi, SiSamsung, SiOneplus } from "react-icons/si";
-import SEO from "../../../../components/SEO";
-import PageTransition from "../../../../components/PageTransition";
+import SEO from "../../../components/SEO";
+import PageTransition from "../../../components/PageTransition";
 import TechGadgetsLayout from "../components/TechGadgetsLayout";
 
 export default function BrandsPage() {

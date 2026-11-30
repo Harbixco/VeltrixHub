@@ -1,8 +1,8 @@
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Layers, Sparkles, CheckCircle2 } from "lucide-react";
 import { motion } from "framer-motion";
-import SEO from "../../../../components/SEO";
-import PageTransition from "../../../../components/PageTransition";
+import SEO from "../../../components/SEO";
+import PageTransition from "../../../components/PageTransition";
 import TechGadgetsLayout from "../components/TechGadgetsLayout";
 import { CATEGORIES } from "../data/mobilexData";
 

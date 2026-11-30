@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
-import SEO from "../../../components/SEO";
-import PageTransition from "../../../components/PageTransition";
+import SEO from "../../components/SEO";
+import PageTransition from "../../components/PageTransition";
 
 // Data & Helpers
 import {

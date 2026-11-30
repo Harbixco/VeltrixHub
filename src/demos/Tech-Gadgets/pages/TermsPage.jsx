@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { FileText, ShieldCheck } from "lucide-react";
-import SEO from "../../../../components/SEO";
-import PageTransition from "../../../../components/PageTransition";
+import SEO from "../../../components/SEO";
+import PageTransition from "../../../components/PageTransition";
 import TechGadgetsLayout from "../components/TechGadgetsLayout";
 
 export default function TermsPage() {
