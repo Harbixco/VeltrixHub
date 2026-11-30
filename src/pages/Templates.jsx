@@ -28,7 +28,7 @@ import treeRemovalImg from "../demos/assets/tree-removal.JPG";
 const templates = [
   {
     title: "General Contractor",
-    industry: "Civil Engineering & Construction",
+    industry: "Civil & Construction",
     category: "Contractor",
     challenge:
       "Construction firms struggle to communicate safety credentials, active project portfolios, and earn corporate bidding trust.",
@@ -37,12 +37,11 @@ const templates = [
     outcome:
       "Positions the firm as a reputable contractor for corporate biddings and private residential builds.",
     image: contractorImg,
-    tags: ["Construction", "Commercial Builds", "Quote Dispatch"],
     link: "/contractor",
   },
   {
     title: "Plumbing Services",
-    industry: "Emergency & Residential Plumbing",
+    industry: "Emergency Plumbing",
     category: "Home Services",
     challenge:
       "Homeowners facing plumbing emergencies need instant phone dispatch and transparent pricing without booking friction.",
@@ -51,12 +50,11 @@ const templates = [
     outcome:
       "Drives direct emergency call-outs and generates steady inquiries for commercial drainage contracts.",
     image: plumbingServicesImg,
-    tags: ["Emergency Dispatch", "Pipe Repairs", "Transparent Pricing"],
     link: "/plumbing-services",
   },
   {
     title: "Auto Repair & Servicing",
-    industry: "Vehicle Diagnostics & Maintenance",
+    industry: "Diagnostics & Repair",
     category: "Automotive",
     challenge:
       "Vehicle owners hesitate to visit independent mechanic workshops without clear diagnostics, warranty proof, and upfront cost estimates.",
@@ -65,7 +63,6 @@ const templates = [
     outcome:
       "Builds customer trust and increases direct workshop drive-ins for diagnostics and routine maintenance.",
     image: autoRepairImg,
-    tags: ["Auto Diagnostics", "Certified Mechanics", "Repair Booking"],
     link: "/auto-repair",
   },
   {
@@ -79,12 +76,11 @@ const templates = [
     outcome:
       "Eliminates patient hesitation and delivers qualified appointment bookings for cleanings and cosmetic care.",
     image: dentalCareImg,
-    tags: ["Dental Practice", "Patient Reviews", "Emergency Intake"],
     link: "/dental-care",
   },
   {
     title: "Commercial Law Firm",
-    industry: "Corporate Law & Commercial Litigation",
+    industry: "Commercial Litigation",
     category: "Legal",
     challenge:
       "The firm required an authoritative digital presence to communicate specialized dispute litigation and secure corporate retainers.",
@@ -93,12 +89,11 @@ const templates = [
     outcome:
       "Enhances firm prestige and streamlines corporate client inquiries for commercial dispute representation.",
     image: personalInjuryImg,
-    tags: ["Corporate Law", "Litigation", "Client Retainers"],
     link: "/personal-injury",
   },
   {
     title: "Painting & Decorating",
-    industry: "Architectural Painting & Finishes",
+    industry: "Architectural Finishes",
     category: "Contractor",
     challenge:
       "Painting contractors struggle to demonstrate surface preparation standards, color quality, and professional finishes with words alone.",
@@ -107,12 +102,11 @@ const templates = [
     outcome:
       "Provides compelling visual proof of workmanship and increases commercial renovation bid opportunities.",
     image: paintingImg,
-    tags: ["Interior Finishing", "Commercial Stucco", "Surface Gallery"],
     link: "/painting",
   },
   {
     title: "Commercial Cleaning",
-    industry: "Office Cleaning & Facility Care",
+    industry: "Janitorial & Cleaning",
     category: "Home Services",
     challenge:
       "Corporate facility managers require proof of health compliance, recurring contract options, and transparent cleaning scopes.",
@@ -121,12 +115,11 @@ const templates = [
     outcome:
       "Secures recurring commercial office cleaning agreements and post-construction sanitization contracts.",
     image: cleaningImg,
-    tags: ["Office Cleaning", "Janitorial Scope", "Recurring Contracts"],
     link: "/cleaning",
   },
   {
-    title: "Electrical & Solar Engineering",
-    industry: "Solar Energy & Power Systems",
+    title: "Electrical & Solar",
+    industry: "Solar & Power Systems",
     category: "Contractor",
     challenge:
       "Energy buyers need reliable guidance on solar inverter sizing, battery storage capacities, and certified installation standards.",
@@ -135,12 +128,11 @@ const templates = [
     outcome:
       "Converts routine power inquiries into scheduled on-site commercial and residential solar installations.",
     image: electricalImg,
-    tags: ["Solar Power", "Inverters", "Energy Audits"],
     link: "/electrical",
   },
   {
     title: "Pest Control & Fumigation",
-    industry: "Pest Extermination & Fumigation",
+    industry: "Certified Fumigation",
     category: "Home Services",
     challenge:
       "Residential and warehouse clients require certified fumigation schedules, safety-approved chemicals, and fast response times.",
@@ -149,12 +141,11 @@ const templates = [
     outcome:
       "Drives recurring quarterly facility maintenance agreements and immediate residential extermination calls.",
     image: pestControlImg,
-    tags: ["Fumigation Plans", "Safe Chemicals", "Warehouse Care"],
     link: "/pest-control",
   },
   {
-    title: "Towing & Roadside Assistance",
-    industry: "24/7 Roadside Rescue & Recovery",
+    title: "Towing & Roadside",
+    industry: "24/7 Roadside Rescue",
     category: "Automotive",
     challenge:
       "Stranded drivers searching on mobile require immediate emergency contact, flatbed rates, and location dispatch without delays.",
@@ -163,12 +154,11 @@ const templates = [
     outcome:
       "Accelerates emergency towing requests and reduces call-to-dispatch response times.",
     image: towingCompanyImg,
-    tags: ["Emergency Towing", "Flatbed Recovery", "GPS Call-Out"],
     link: "/towing-company",
   },
   {
     title: "Tree Removal & Care",
-    industry: "Tree Care & Land Clearing",
+    industry: "Arborist & Tree Care",
     category: "Home Services",
     challenge:
       "Property owners need fully insured arborists for hazardous tree extraction, storm debris removal, and crane work.",
@@ -177,12 +167,11 @@ const templates = [
     outcome:
       "Instills customer confidence in high-risk tree cutting and generates steady residential service inquiries.",
     image: treeRemovalImg,
-    tags: ["Hazard Extraction", "Insured Arborist", "Storm Clearing"],
     link: "/tree-removal",
   },
   {
-    title: "Flooring & Architectural Surfaces",
-    industry: "Hardwood, Epoxy & Tile Surfaces",
+    title: "Flooring & Surfaces",
+    industry: "Flooring & Surfaces",
     category: "Contractor",
     challenge:
       "Developers and homeowners need to inspect finish options, durability grades, and square-meter pricing before ordering samples.",
@@ -191,12 +180,11 @@ const templates = [
     outcome:
       "Attracts high-value residential and commercial flooring installations with pre-qualified client inquiries.",
     image: flooringImg,
-    tags: ["Hardwood Flooring", "Industrial Epoxy", "Tile Installation"],
     link: "/flooring",
   },
   {
     title: "Landscaping & Gardens",
-    industry: "Landscape Architecture & Grounds",
+    industry: "Landscape Architecture",
     category: "Home Services",
     challenge:
       "Estate owners need visual proof of past landscape architecture, interlocking paving, and ongoing grounds maintenance.",
@@ -205,12 +193,11 @@ const templates = [
     outcome:
       "Elevates brand prestige and attracts high-end residential and hotel grounds management contracts.",
     image: landscapingImg,
-    tags: ["Garden Design", "Interlocking Pavers", "Grounds Maintenance"],
     link: "/landscaping",
   },
   {
     title: "Locksmith & Security",
-    industry: "Emergency Lockout & Smart Access",
+    industry: "Locksmith & Security",
     category: "Home Services",
     challenge:
       "Customers locked out of offices or vehicles need rapid technician verification and reliable arrival guarantees.",
@@ -219,12 +206,11 @@ const templates = [
     outcome:
       "Captures high-intent emergency lockout requests and generates corporate access control contracts.",
     image: locksmithImg,
-    tags: ["Emergency Lockout", "Smart Access", "Key Replacement"],
     link: "/locksmith",
   },
   {
     title: "Pressure Washing",
-    industry: "Exterior Washing & Restorations",
+    industry: "Power Washing Care",
     category: "Home Services",
     challenge:
       "Property owners need immediate visual proof showing before-and-after surface restoration before scheduling cleanings.",
@@ -233,12 +219,11 @@ const templates = [
     outcome:
       "Dramatically improves quote conversions by proving clean exterior results upfront.",
     image: pressureDemoImg,
-    tags: ["Power Washing", "Interlocking Driveways", "Facade Renewal"],
     link: "/pressure-demo",
   },
   {
     title: "Fashion & Boutique",
-    industry: "Bespoke Couture & Fashion Apparel",
+    industry: "Fashion & Couture",
     category: "E-Commerce",
     challenge:
       "High-end fashion designers need an elegant digital catalog for bespoke orders, fabric options, and VIP client measurements.",
@@ -247,12 +232,11 @@ const templates = [
     outcome:
       "Elevates brand perception and facilitates custom tailoring orders for local and international clients.",
     image: fashionImg,
-    tags: ["Bespoke Tailoring", "Online Boutique", "WhatsApp Ordering"],
     link: "/fashion",
   },
   {
     title: "Perfumes & Fragrances",
-    industry: "Luxury Scents & Fragrances",
+    industry: "Luxury Fragrances",
     category: "E-Commerce",
     challenge:
       "Niche perfume retailers need to communicate fragrance notes, olfactory pyramids, and discovery sample sets online.",
@@ -261,12 +245,11 @@ const templates = [
     outcome:
       "Increases sample kit sales and converts discovery buyers into repeat full-bottle fragrance orders.",
     image: perfumesImg,
-    tags: ["Perfume House", "Fragrance Notes", "Sample Discovery"],
     link: "/perfumes",
   },
   {
     title: "Tech Gadgets & Electronics",
-    industry: "Smartphones & Consumer Electronics",
+    industry: "Consumer Electronics",
     category: "E-Commerce",
     challenge:
       "Electronics retailers need an organized digital catalog with warranty checks, IMEI verification, and product tracking.",
@@ -275,7 +258,6 @@ const templates = [
     outcome:
       "Builds customer buying confidence and reduces routine price and stock availability inquiries.",
     image: gadgetsImg,
-    tags: ["Consumer Electronics", "IMEI Tracking", "Online Store"],
     link: "/tech-gadgets",
   },
 ];
@@ -311,12 +293,14 @@ function TemplateCard({ template, index }) {
         </Link>
 
         <div className="p-6">
-          <div className="flex items-center justify-between text-xs font-bold text-brand-muted uppercase tracking-wider mb-2">
-            <span>{template.category}</span>
-            <span className="text-brand-blue">{template.industry}</span>
+          {/* META ROW: Category & Industry */}
+          <div className="flex items-center justify-between gap-2 text-[11px] font-bold uppercase tracking-wider mb-2">
+            <span className="text-brand-muted whitespace-nowrap shrink-0">{template.category}</span>
+            <span className="text-brand-blue whitespace-nowrap text-right shrink-0">{template.industry}</span>
           </div>
 
-          <h3 className="font-extrabold text-brand-navy text-xl mb-4">
+          {/* TITLE */}
+          <h3 className="font-extrabold text-brand-navy text-xl mb-4 truncate" title={template.title}>
             <Link
               to={template.link}
               className="hover:text-brand-blue transition-colors"
@@ -329,7 +313,7 @@ function TemplateCard({ template, index }) {
           <button
             type="button"
             onClick={() => setIsOpen(!isOpen)}
-            className="w-full mb-4 px-3.5 py-2.5 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-[2px] text-xs font-bold text-brand-navy flex items-center justify-between transition-colors group cursor-pointer"
+            className="w-full mb-2 px-3.5 py-2.5 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-[2px] text-xs font-bold text-brand-navy flex items-center justify-between transition-colors group cursor-pointer"
             aria-expanded={isOpen}
           >
             <span className="text-brand-navy group-hover:text-brand-blue transition-colors">
@@ -353,7 +337,7 @@ function TemplateCard({ template, index }) {
                 transition={{ duration: 0.3, ease: "easeInOut" }}
                 className="overflow-hidden"
               >
-                <div className="space-y-2.5 text-xs text-brand-text mb-4 bg-gray-50 p-4 border border-gray-200 rounded-[2px]">
+                <div className="space-y-2.5 text-xs text-brand-text mt-3 bg-gray-50 p-4 border border-gray-200 rounded-[2px]">
                   <div>
                     <span className="font-bold text-brand-navy block">Challenge:</span>
                     <p>{template.challenge}</p>
@@ -373,18 +357,11 @@ function TemplateCard({ template, index }) {
         </div>
       </div>
 
-      <div className="p-6 pt-0 border-t border-gray-100 mt-auto flex items-center justify-between">
-        <div className="flex flex-wrap gap-1.5">
-          {template.tags.map((tag) => (
-            <span
-              key={tag}
-              className="px-2 py-0.5 rounded-[2px] text-[10px] font-bold uppercase bg-gray-100 text-brand-navy"
-            >
-              {tag}
-            </span>
-          ))}
-        </div>
-
+      {/* FOOTER */}
+      <div className="p-6 pt-3 border-t border-gray-100 mt-auto flex items-center justify-between">
+        <span className="text-[11px] font-semibold text-brand-muted uppercase tracking-wider">
+          Interactive Demo
+        </span>
         <Link
           to={template.link}
           className="text-xs font-bold uppercase text-brand-navy hover:text-brand-blue inline-flex items-center gap-1 shrink-0 ml-2"
@@ -423,7 +400,7 @@ export default function Templates() {
         </div>
       </section>
 
-      {/* Templates Grid Section (No Filter Tabs) */}
+      {/* Templates Grid Section */}
       <section className="py-12 bg-brand-gray border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div
