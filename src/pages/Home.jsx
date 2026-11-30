@@ -3,7 +3,6 @@ import SEO from "../components/SEO";
 import HeroSection from "../components/home/HeroSection";
 import ValueStrip from "../components/home/ValueStrip";
 import ServicesSection from "../components/home/ServicesSection";
-import IndustryDemosSection from "../components/home/IndustryDemosSection";
 import SelectedWorkSection from "../components/home/SelectedWorkSection";
 import TestimonialsSection from "../components/home/TestimonialsSection";
 import ProcessSection from "../components/home/ProcessSection";
@@ -28,10 +27,7 @@ export default function Home() {
       {/* 2. SERVICES OVERVIEW */}
       <ServicesSection />
 
-      {/* 3. DEDICATED INDUSTRY LIVE DEMOS */}
-      <IndustryDemosSection />
-
-      {/* 4. WORK & CASE STUDIES */}
+      {/* 3. WORK & CASE STUDIES */}
       <SelectedWorkSection />
 
       {/* 5. CLIENT TESTIMONIALS & CASE IMPACT */}
