@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, ExternalLink } from "lucide-react";
+import { ArrowRight, ExternalLink, ChevronDown } from "lucide-react";
 import PageTransition from "../components/PageTransition";
 import SEO from "../components/SEO";
 
@@ -24,16 +24,6 @@ import plumbingServicesImg from "../demos/assets/plumbing-services.JPG";
 import pressureDemoImg from "../demos/assets/pressure-demo.JPG";
 import towingCompanyImg from "../demos/assets/towing-company.JPG";
 import treeRemovalImg from "../demos/assets/tree-removal.JPG";
-
-const categories = [
-  "All",
-  "Contractor",
-  "Home Services",
-  "Automotive",
-  "Healthcare",
-  "Legal",
-  "E-Commerce",
-];
 
 const templates = [
   {
@@ -290,12 +280,123 @@ const templates = [
   },
 ];
 
+function TemplateCard({ template, index }) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <motion.div
+      layout
+      initial={{ opacity: 0, scale: 0.98 }}
+      animate={{ opacity: 1, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.98 }}
+      transition={{ duration: 0.3, delay: index * 0.02 }}
+      className="bg-white rounded-[2px] border border-gray-200 overflow-hidden flex flex-col justify-between"
+    >
+      <div>
+        <Link
+          to={template.link}
+          className="block aspect-[16/9] relative overflow-hidden bg-slate-950 border-b border-gray-100 group flex items-center justify-center"
+        >
+          <img
+            src={template.image}
+            alt={`${template.title} template preview`}
+            className="w-full h-full object-contain object-center transition-transform duration-500 ease-out group-hover:scale-105"
+            loading="lazy"
+          />
+          <div className="absolute inset-0 bg-brand-navy/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+            <span className="inline-flex items-center gap-2 bg-white text-brand-navy text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-[2px]">
+              View Template <ExternalLink size={14} />
+            </span>
+          </div>
+        </Link>
+
+        <div className="p-6">
+          <div className="flex items-center justify-between text-xs font-bold text-brand-muted uppercase tracking-wider mb-2">
+            <span>{template.category}</span>
+            <span className="text-brand-blue">{template.industry}</span>
+          </div>
+
+          <h3 className="font-extrabold text-brand-navy text-xl mb-4">
+            <Link
+              to={template.link}
+              className="hover:text-brand-blue transition-colors"
+            >
+              {template.title}
+            </Link>
+          </h3>
+
+          {/* DROPDOWN TOGGLE BUTTON */}
+          <button
+            type="button"
+            onClick={() => setIsOpen(!isOpen)}
+            className="w-full mb-4 px-3.5 py-2.5 bg-gray-50 hover:bg-gray-100 border border-gray-200 rounded-[2px] text-xs font-bold text-brand-navy flex items-center justify-between transition-colors group cursor-pointer"
+            aria-expanded={isOpen}
+          >
+            <span className="text-brand-navy group-hover:text-brand-blue transition-colors">
+              {isOpen ? "Hide Project Details" : "View Project Details"}
+            </span>
+            <ChevronDown
+              size={15}
+              className={`text-brand-blue transition-transform duration-300 ${
+                isOpen ? "rotate-180" : ""
+              }`}
+            />
+          </button>
+
+          {/* EXPANDABLE DETAILS DROPDOWN */}
+          <AnimatePresence initial={false}>
+            {isOpen && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: "auto", opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.3, ease: "easeInOut" }}
+                className="overflow-hidden"
+              >
+                <div className="space-y-2.5 text-xs text-brand-text mb-4 bg-gray-50 p-4 border border-gray-200 rounded-[2px]">
+                  <div>
+                    <span className="font-bold text-brand-navy block">Challenge:</span>
+                    <p>{template.challenge}</p>
+                  </div>
+                  <div>
+                    <span className="font-bold text-brand-navy block">Solution:</span>
+                    <p>{template.solution}</p>
+                  </div>
+                  <div>
+                    <span className="font-bold text-brand-blue block">Outcome:</span>
+                    <p className="font-semibold text-brand-navy">{template.outcome}</p>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+
+      <div className="p-6 pt-0 border-t border-gray-100 mt-auto flex items-center justify-between">
+        <div className="flex flex-wrap gap-1.5">
+          {template.tags.map((tag) => (
+            <span
+              key={tag}
+              className="px-2 py-0.5 rounded-[2px] text-[10px] font-bold uppercase bg-gray-100 text-brand-navy"
+            >
+              {tag}
+            </span>
+          ))}
+        </div>
+
+        <Link
+          to={template.link}
+          className="text-xs font-bold uppercase text-brand-navy hover:text-brand-blue inline-flex items-center gap-1 shrink-0 ml-2"
+        >
+          View <ArrowRight size={14} />
+        </Link>
+      </div>
+    </motion.div>
+  );
+}
+
 export default function Templates() {
-  const [active, setActive] = useState("All");
-
-  const filtered =
-    active === "All" ? templates : templates.filter((t) => t.category === active);
-
   return (
     <PageTransition>
       <SEO
@@ -312,11 +413,8 @@ export default function Templates() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5 }}
           >
-            <p className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-3">
-              WEBSITE TEMPLATES
-            </p>
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-white mb-6 tracking-tight leading-tight">
-              Ready-to-Deploy Websites<br className="hidden sm:inline" /> for Nigerian Businesses
+              Website Templates
             </h1>
             <p className="text-gray-300 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
               Explore our ready-made website templates across 18 key industries. Each design is fully customizable to match your brand, services, and content.
@@ -325,113 +423,16 @@ export default function Templates() {
         </div>
       </section>
 
-      {/* Filter & Grid */}
-      <section className="py-10 bg-brand-gray border-b border-gray-200">
+      {/* Templates Grid Section (No Filter Tabs) */}
+      <section className="py-12 bg-brand-gray border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          {/* Filter tabs */}
-          <div className="flex flex-wrap justify-center gap-2 mb-12">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setActive(cat)}
-                className={`px-5 py-2.5 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all duration-200 ${
-                  active === cat
-                    ? "bg-brand-navy text-white"
-                    : "bg-white text-brand-navy hover:bg-gray-100 border border-gray-200"
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-
-          {/* Cards Grid */}
           <motion.div
             layout
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
           >
-            <AnimatePresence mode="popLayout">
-              {filtered.map((t, i) => (
-                <motion.div
-                  key={t.title}
-                  layout
-                  initial={{ opacity: 0, scale: 0.98 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.98 }}
-                  transition={{ duration: 0.3, delay: i * 0.03 }}
-                  className="bg-white rounded-[2px] border border-gray-200 overflow-hidden flex flex-col justify-between"
-                >
-                  <div>
-                    <Link
-                      to={t.link}
-                      className="block aspect-[16/9] relative overflow-hidden bg-slate-950 border-b border-gray-100 group flex items-center justify-center"
-                    >
-                      <img
-                        src={t.image}
-                        alt={`${t.title} template preview`}
-                        className="w-full h-full object-contain object-center transition-transform duration-500 ease-out group-hover:scale-105"
-                      />
-                      <div className="absolute inset-0 bg-brand-navy/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
-                        <span className="inline-flex items-center gap-2 bg-white text-brand-navy text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-[2px]">
-                          View Template <ExternalLink size={14} />
-                        </span>
-                      </div>
-                    </Link>
-
-                    <div className="p-6">
-                      <div className="flex items-center justify-between text-xs font-bold text-brand-muted uppercase tracking-wider mb-2">
-                        <span>{t.category}</span>
-                        <span className="text-brand-blue">{t.industry}</span>
-                      </div>
-
-                      <h3 className="font-extrabold text-brand-navy text-xl mb-4">
-                        <Link
-                          to={t.link}
-                          className="hover:text-brand-blue transition-colors"
-                        >
-                          {t.title}
-                        </Link>
-                      </h3>
-
-                      <div className="space-y-2.5 text-xs text-brand-text mb-6 bg-gray-50 p-4 border border-gray-200 rounded-[2px]">
-                        <div>
-                          <span className="font-bold text-brand-navy block">Challenge:</span>
-                          <p>{t.challenge}</p>
-                        </div>
-                        <div>
-                          <span className="font-bold text-brand-navy block">Solution:</span>
-                          <p>{t.solution}</p>
-                        </div>
-                        <div>
-                          <span className="font-bold text-brand-blue block">Outcome:</span>
-                          <p className="font-semibold text-brand-navy">{t.outcome}</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="p-6 pt-0 border-t border-gray-100 mt-auto flex items-center justify-between">
-                    <div className="flex flex-wrap gap-1.5">
-                      {t.tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="px-2 py-0.5 rounded-[2px] text-[10px] font-bold uppercase bg-gray-100 text-brand-navy"
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-
-                    <Link
-                      to={t.link}
-                      className="text-xs font-bold uppercase text-brand-navy hover:text-brand-blue inline-flex items-center gap-1 shrink-0 ml-2"
-                    >
-                      View <ArrowRight size={14} />
-                    </Link>
-                  </div>
-                </motion.div>
-              ))}
-            </AnimatePresence>
+            {templates.map((template, i) => (
+              <TemplateCard key={template.title} template={template} index={i} />
+            ))}
           </motion.div>
         </div>
       </section>
