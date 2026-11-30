@@ -8,6 +8,7 @@ import Projects from "./pages/Projects";
 import Training from "./pages/Training";
 import About from "./pages/About";
 import Contact from "./pages/Contact";
+import Templates from "./pages/Templates";
 import OutreachDashboard from "./pages/OutreachDashboard";
 import Login from "./pages/Login";
 import ProtectedRoute from "./components/ProtectedRoute";
@@ -81,6 +82,8 @@ function AnimatedRoutes() {
       <Route path="/training" element={<Training />} />
       <Route path="/about" element={<About />} />
       <Route path="/contact" element={<Contact />} />
+      <Route path="/templates" element={<Templates />} />
+      <Route path="/demos" element={<Navigate to="/templates" replace />} />
       <Route path="/login" element={<Login />} />
       <Route path="/admin" element={<Navigate to="/login" replace />} />
       <Route
@@ -145,7 +148,6 @@ function AnimatedRoutes() {
       <Route path="/pressure-washing" element={<Navigate to="/pressure-demo" replace />} />
 
       {/* ─── BACKWARD COMPATIBILITY REDIRECTS (from old /demos/*) ─── */}
-      <Route path="/demos" element={<Navigate to="/fashion" replace />} />
       <Route path="/demos/fashion" element={<Navigate to="/fashion" replace />} />
       <Route path="/demos/boutique" element={<Navigate to="/fashion" replace />} />
       <Route path="/demos/cosmetics" element={<Navigate to="/fashion" replace />} />

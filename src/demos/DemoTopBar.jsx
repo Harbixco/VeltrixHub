@@ -94,15 +94,23 @@ export default function DemoTopBar({ demoName = 'Client Template Demo' }) {
       aria-label="Demo template banner"
     >
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
-        <a
-          href="/"
-          onClick={handleBackToIndex}
-          className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-semibold text-xs sm:text-sm border border-slate-700 shadow-sm transition-all duration-200 active:scale-95 shrink-0"
-          aria-label="Back to Veltrix Hub"
-        >
-          <FiArrowLeft className="w-4 h-4" />
-          <span>Veltrix Hub</span>
-        </a>
+        <div className="flex items-center gap-2 shrink-0">
+          <a
+            href="/"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-semibold text-xs border border-slate-700 shadow-sm transition-all duration-200 active:scale-95 shrink-0"
+            aria-label="Back to Veltrix Hub Home"
+          >
+            <FiArrowLeft className="w-3.5 h-3.5" />
+            <span>Home</span>
+          </a>
+          <a
+            href="/templates"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 hover:text-white font-semibold text-xs border border-blue-500/30 shadow-sm transition-all duration-200 active:scale-95 shrink-0"
+            aria-label="Browse All Industry Templates"
+          >
+            <span>All Templates (18)</span>
+          </a>
+        </div>
 
         <div className="hidden md:flex items-center gap-2 text-xs text-slate-300">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>

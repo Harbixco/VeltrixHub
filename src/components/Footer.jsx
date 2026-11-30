@@ -17,6 +17,7 @@ const quickLinks = [
   { label: "Home", path: "/" },
   { label: "Services", path: "/services" },
   { label: "Our Work", path: "/projects" },
+  { label: "Industry Templates", path: "/templates" },
   { label: "About Veltrix Hub", path: "/about" },
   { label: "Veltrix Tech Academy", path: "/training" },
   { label: "Get Consultation", path: "/contact" },

@@ -27,6 +27,7 @@ const navLinks = [
   { label: "Home", path: "/" },
   { label: "Services", path: "/services" },
   { label: "Work", path: "/projects" },
+  { label: "Templates", path: "/templates" },
   { label: "About", path: "/about" },
   { label: "Academy", path: "/training" },
   { label: "Contact", path: "/contact" },
@@ -112,18 +113,6 @@ export default function Navbar() {
                 </Link>
               );
             })}
-
-            {/* Demos Quick Anchor */}
-            <a
-              href="/#demos"
-              className={`text-sm font-semibold transition-colors ${
-                !scrolled && !isHero
-                  ? "text-brand-navy hover:text-brand-blue"
-                  : "text-gray-200 hover:text-white"
-              }`}
-            >
-              Industry Demos
-            </a>
           </nav>
 
           {/* Desktop CTA Button */}
@@ -196,26 +185,33 @@ export default function Navbar() {
                 </nav>
               </div>
 
-              {/* SECTION 2: 11 LIVE INDUSTRY DEMOS (VELTRIX HUB FOCUS) */}
+              {/* SECTION 2: LIVE INDUSTRY DEMOS (VELTRIX HUB FOCUS) */}
               <div className="pt-2 border-t border-slate-800/80">
-                <button
-                  type="button"
-                  onClick={() => setDemosExpanded(!demosExpanded)}
-                  className="w-full flex items-center justify-between px-2 py-2 text-left"
-                >
-                  <div className="flex items-center gap-2">
+                <div className="flex items-center justify-between px-2 py-1">
+                  <button
+                    type="button"
+                    onClick={() => setDemosExpanded(!demosExpanded)}
+                    className="flex items-center gap-2 text-left"
+                  >
                     <Layers size={15} className="text-amber-400" />
                     <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
-                      Live Industry Demos (11)
+                      Industry Demos ({industryDemos.length})
                     </span>
-                  </div>
-                  <ChevronDown
-                    size={16}
-                    className={`text-slate-400 transition-transform ${
-                      demosExpanded ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
+                    <ChevronDown
+                      size={16}
+                      className={`text-slate-400 transition-transform ${
+                        demosExpanded ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+                  <Link
+                    to="/templates"
+                    onClick={() => setMobileOpen(false)}
+                    className="text-[11px] font-bold text-blue-400 hover:text-blue-300"
+                  >
+                    View All →
+                  </Link>
+                </div>
 
                 {demosExpanded && (
                   <motion.div
