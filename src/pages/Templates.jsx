@@ -1,12 +1,11 @@
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import { Search, ExternalLink, ArrowRight, Filter } from "lucide-react";
-import { FaWhatsapp } from "react-icons/fa";
+import { motion, AnimatePresence } from "framer-motion";
+import { ArrowRight, ExternalLink } from "lucide-react";
 import PageTransition from "../components/PageTransition";
 import SEO from "../components/SEO";
 
-// Real screenshot images for each demo template
+// Real screenshot images for all 18 demo templates
 import autoRepairImg from "../demos/assets/auto-repair.JPG";
 import cleaningImg from "../demos/assets/cleaning.JPG";
 import contractorImg from "../demos/assets/contractor.JPG";
@@ -26,403 +25,442 @@ import pressureDemoImg from "../demos/assets/pressure-demo.JPG";
 import towingCompanyImg from "../demos/assets/towing-company.JPG";
 import treeRemovalImg from "../demos/assets/tree-removal.JPG";
 
-const CATEGORIES = [
+const categories = [
   "All",
-  "Contractors & Trades",
+  "Contractor",
+  "Home Services",
   "Automotive",
-  "Medical & Dental",
-  "Legal & Corporate",
-  "Cleaning & Maintenance",
-  "Online Stores",
+  "Healthcare",
+  "Legal",
+  "E-Commerce",
 ];
 
-const TEMPLATES = [
+const templates = [
   {
-    id: "contractor",
     title: "General Contractor",
-    category: "Contractors & Trades",
-    path: "/contractor",
+    industry: "Civil Engineering & Construction",
+    category: "Contractor",
+    challenge:
+      "Construction firms struggle to communicate safety credentials, active project portfolios, and earn corporate bidding trust.",
+    solution:
+      "Engineered a distinguished commercial construction website featuring project case studies, licensing milestones, and consultation booking.",
+    outcome:
+      "Positions the firm as a reputable contractor for corporate biddings and private residential builds.",
     image: contractorImg,
-    description: "Built for building contractors, civil engineers, and construction companies.",
+    tags: ["Construction", "Commercial Builds", "Quote Dispatch"],
+    link: "/contractor",
   },
   {
-    id: "plumbing",
     title: "Plumbing Services",
-    category: "Contractors & Trades",
-    path: "/plumbing-services",
+    industry: "Emergency & Residential Plumbing",
+    category: "Home Services",
+    challenge:
+      "Homeowners facing plumbing emergencies need instant phone dispatch and transparent pricing without booking friction.",
+    solution:
+      "Designed a clean, mobile-first plumbing website with 1-touch emergency calling, diagnostic galleries, and transparent service tiers.",
+    outcome:
+      "Drives direct emergency call-outs and generates steady inquiries for commercial drainage contracts.",
     image: plumbingServicesImg,
-    description: "Designed for residential plumbing, pipe repairs, and emergency call-outs.",
+    tags: ["Emergency Dispatch", "Pipe Repairs", "Transparent Pricing"],
+    link: "/plumbing-services",
   },
   {
-    id: "auto-repair",
     title: "Auto Repair & Servicing",
+    industry: "Vehicle Diagnostics & Maintenance",
     category: "Automotive",
-    path: "/auto-repair",
+    challenge:
+      "Vehicle owners hesitate to visit independent mechanic workshops without clear diagnostics, warranty proof, and upfront cost estimates.",
+    solution:
+      "Created a modern auto workshop website with diagnostic booking, certified mechanic profiles, and routine maintenance packages.",
+    outcome:
+      "Builds customer trust and increases direct workshop drive-ins for diagnostics and routine maintenance.",
     image: autoRepairImg,
-    description: "Complete layout for auto mechanics, diagnostic centers, and car workshops.",
+    tags: ["Auto Diagnostics", "Certified Mechanics", "Repair Booking"],
+    link: "/auto-repair",
   },
   {
-    id: "dental-care",
-    title: "Dental Clinic",
-    category: "Medical & Dental",
-    path: "/dental-care",
+    title: "Dental Care Clinic",
+    industry: "Private Dental Practice",
+    category: "Healthcare",
+    challenge:
+      "Private dental practices need to ease patient anxiety and simplify booking for elective procedures and dental emergencies.",
+    solution:
+      "Developed an inviting healthcare website with verified patient reviews, doctor credentials, and clean appointment booking.",
+    outcome:
+      "Eliminates patient hesitation and delivers qualified appointment bookings for cleanings and cosmetic care.",
     image: dentalCareImg,
-    description: "Clean, professional website for dental clinics and private dental practices.",
+    tags: ["Dental Practice", "Patient Reviews", "Emergency Intake"],
+    link: "/dental-care",
   },
   {
-    id: "personal-injury",
     title: "Commercial Law Firm",
-    category: "Legal & Corporate",
-    path: "/personal-injury",
+    industry: "Corporate Law & Commercial Litigation",
+    category: "Legal",
+    challenge:
+      "The firm required an authoritative digital presence to communicate specialized dispute litigation and secure corporate retainers.",
+    solution:
+      "Engineered a prestigious corporate legal platform highlighting practice area overviews, partner backgrounds, and consultation forms.",
+    outcome:
+      "Enhances firm prestige and streamlines corporate client inquiries for commercial dispute representation.",
     image: personalInjuryImg,
-    description: "Authoritative design for commercial lawyers, solicitors, and law firms.",
+    tags: ["Corporate Law", "Litigation", "Client Retainers"],
+    link: "/personal-injury",
   },
   {
-    id: "painting",
     title: "Painting & Decorating",
-    category: "Contractors & Trades",
-    path: "/painting",
+    industry: "Architectural Painting & Finishes",
+    category: "Contractor",
+    challenge:
+      "Painting contractors struggle to demonstrate surface preparation standards, color quality, and professional finishes with words alone.",
+    solution:
+      "Engineered a visual portfolio platform featuring color palettes, residential living spaces, and commercial exterior specifications.",
+    outcome:
+      "Provides compelling visual proof of workmanship and increases commercial renovation bid opportunities.",
     image: paintingImg,
-    description: "Visual portfolio for residential and commercial painting contractors.",
+    tags: ["Interior Finishing", "Commercial Stucco", "Surface Gallery"],
+    link: "/painting",
   },
   {
-    id: "cleaning",
     title: "Commercial Cleaning",
-    category: "Cleaning & Maintenance",
-    path: "/cleaning",
+    industry: "Office Cleaning & Facility Care",
+    category: "Home Services",
+    challenge:
+      "Corporate facility managers require proof of health compliance, recurring contract options, and transparent cleaning scopes.",
+    solution:
+      "Developed a corporate cleaning platform detailing janitorial schedules, safety certifications, and custom quote forms.",
+    outcome:
+      "Secures recurring commercial office cleaning agreements and post-construction sanitization contracts.",
     image: cleaningImg,
-    description: "Structured for office cleaning companies, janitors, and facility managers.",
+    tags: ["Office Cleaning", "Janitorial Scope", "Recurring Contracts"],
+    link: "/cleaning",
   },
   {
-    id: "electrical",
-    title: "Electrical & Solar",
-    category: "Contractors & Trades",
-    path: "/electrical",
+    title: "Electrical & Solar Engineering",
+    industry: "Solar Energy & Power Systems",
+    category: "Contractor",
+    challenge:
+      "Energy buyers need reliable guidance on solar inverter sizing, battery storage capacities, and certified installation standards.",
+    solution:
+      "Built an informative solar engineering website highlighting energy packages, warranty standards, and on-site audit booking.",
+    outcome:
+      "Converts routine power inquiries into scheduled on-site commercial and residential solar installations.",
     image: electricalImg,
-    description: "Designed for solar inverter installers, electricians, and power contractors.",
+    tags: ["Solar Power", "Inverters", "Energy Audits"],
+    link: "/electrical",
   },
   {
-    id: "pest-control",
     title: "Pest Control & Fumigation",
-    category: "Cleaning & Maintenance",
-    path: "/pest-control",
+    industry: "Pest Extermination & Fumigation",
+    category: "Home Services",
+    challenge:
+      "Residential and warehouse clients require certified fumigation schedules, safety-approved chemicals, and fast response times.",
+    solution:
+      "Created a compliance-focused pest control platform with scheduled service packages and emergency extermination dispatch.",
+    outcome:
+      "Drives recurring quarterly facility maintenance agreements and immediate residential extermination calls.",
     image: pestControlImg,
-    description: "Professional website for residential and commercial fumigation services.",
+    tags: ["Fumigation Plans", "Safe Chemicals", "Warehouse Care"],
+    link: "/pest-control",
   },
   {
-    id: "towing-company",
     title: "Towing & Roadside Assistance",
+    industry: "24/7 Roadside Rescue & Recovery",
     category: "Automotive",
-    path: "/towing-company",
+    challenge:
+      "Stranded drivers searching on mobile require immediate emergency contact, flatbed rates, and location dispatch without delays.",
+    solution:
+      "Engineered an ultra-fast roadside rescue website featuring 1-click GPS call-out buttons, flatbed rates, and live dispatch lines.",
+    outcome:
+      "Accelerates emergency towing requests and reduces call-to-dispatch response times.",
     image: towingCompanyImg,
-    description: "Fast-loading website for 24/7 towing and emergency roadside rescue.",
+    tags: ["Emergency Towing", "Flatbed Recovery", "GPS Call-Out"],
+    link: "/towing-company",
   },
   {
-    id: "tree-removal",
     title: "Tree Removal & Care",
-    category: "Contractors & Trades",
-    path: "/tree-removal",
+    industry: "Tree Care & Land Clearing",
+    category: "Home Services",
+    challenge:
+      "Property owners need fully insured arborists for hazardous tree extraction, storm debris removal, and crane work.",
+    solution:
+      "Designed a high-trust tree care website highlighting liability insurance coverage, safety equipment, and emergency clearing.",
+    outcome:
+      "Instills customer confidence in high-risk tree cutting and generates steady residential service inquiries.",
     image: treeRemovalImg,
-    description: "Built for tree care specialists, arborist work, and land clearing.",
+    tags: ["Hazard Extraction", "Insured Arborist", "Storm Clearing"],
+    link: "/tree-removal",
   },
   {
-    id: "flooring",
-    title: "Flooring & Tiling",
-    category: "Contractors & Trades",
-    path: "/flooring",
+    title: "Flooring & Architectural Surfaces",
+    industry: "Hardwood, Epoxy & Tile Surfaces",
+    category: "Contractor",
+    challenge:
+      "Developers and homeowners need to inspect finish options, durability grades, and square-meter pricing before ordering samples.",
+    solution:
+      "Built an architectural surface portfolio showcasing hardwood, luxury vinyl tile, industrial epoxy, and marble options.",
+    outcome:
+      "Attracts high-value residential and commercial flooring installations with pre-qualified client inquiries.",
     image: flooringImg,
-    description: "Showcase website for hardwood, tile, epoxy, and flooring installers.",
+    tags: ["Hardwood Flooring", "Industrial Epoxy", "Tile Installation"],
+    link: "/flooring",
   },
   {
-    id: "landscaping",
     title: "Landscaping & Gardens",
-    category: "Contractors & Trades",
-    path: "/landscaping",
+    industry: "Landscape Architecture & Grounds",
+    category: "Home Services",
+    challenge:
+      "Estate owners need visual proof of past landscape architecture, interlocking paving, and ongoing grounds maintenance.",
+    solution:
+      "Created an aesthetic portfolio website featuring 3D renders, garden transformations, and seasonal maintenance plans.",
+    outcome:
+      "Elevates brand prestige and attracts high-end residential and hotel grounds management contracts.",
     image: landscapingImg,
-    description: "Designed for landscape contractors, gardeners, and grounds maintenance.",
+    tags: ["Garden Design", "Interlocking Pavers", "Grounds Maintenance"],
+    link: "/landscaping",
   },
   {
-    id: "locksmith",
     title: "Locksmith & Security",
-    category: "Contractors & Trades",
-    path: "/locksmith",
+    industry: "Emergency Lockout & Smart Access",
+    category: "Home Services",
+    challenge:
+      "Customers locked out of offices or vehicles need rapid technician verification and reliable arrival guarantees.",
+    solution:
+      "Developed an urgent response layout with live technician credentials, verified service badges, and smart lock upgrades.",
+    outcome:
+      "Captures high-intent emergency lockout requests and generates corporate access control contracts.",
     image: locksmithImg,
-    description: "Emergency layout for locksmiths and security system installers.",
+    tags: ["Emergency Lockout", "Smart Access", "Key Replacement"],
+    link: "/locksmith",
   },
   {
-    id: "pressure-demo",
     title: "Pressure Washing",
-    category: "Cleaning & Maintenance",
-    path: "/pressure-demo",
+    industry: "Exterior Washing & Restorations",
+    category: "Home Services",
+    challenge:
+      "Property owners need immediate visual proof showing before-and-after surface restoration before scheduling cleanings.",
+    solution:
+      "Created a high-impact before-and-after visual showcase for driveways, roofs, commercial facades, and exterior siding.",
+    outcome:
+      "Dramatically improves quote conversions by proving clean exterior results upfront.",
     image: pressureDemoImg,
-    description: "Visual before-and-after layout for exterior washing and power cleaning.",
+    tags: ["Power Washing", "Interlocking Driveways", "Facade Renewal"],
+    link: "/pressure-demo",
   },
   {
-    id: "fashion",
     title: "Fashion & Boutique",
-    category: "Online Stores",
-    path: "/fashion",
+    industry: "Bespoke Couture & Fashion Apparel",
+    category: "E-Commerce",
+    challenge:
+      "High-end fashion designers need an elegant digital catalog for bespoke orders, fabric options, and VIP client measurements.",
+    solution:
+      "Engineered a luxury boutique website with measurement guides, lookbooks, and seamless WhatsApp ordering channels.",
+    outcome:
+      "Elevates brand perception and facilitates custom tailoring orders for local and international clients.",
     image: fashionImg,
-    description: "Elegant online store for fashion designers, boutiques, and clothing brands.",
+    tags: ["Bespoke Tailoring", "Online Boutique", "WhatsApp Ordering"],
+    link: "/fashion",
   },
   {
-    id: "perfumes",
     title: "Perfumes & Fragrances",
-    category: "Online Stores",
-    path: "/perfumes",
+    industry: "Luxury Scents & Fragrances",
+    category: "E-Commerce",
+    challenge:
+      "Niche perfume retailers need to communicate fragrance notes, olfactory pyramids, and discovery sample sets online.",
+    solution:
+      "Designed a sensory e-commerce experience with fragrance note breakdowns, sample discovery sets, and express checkout.",
+    outcome:
+      "Increases sample kit sales and converts discovery buyers into repeat full-bottle fragrance orders.",
     image: perfumesImg,
-    description: "Luxury storefront for perfume retailers, oil artisans, and scent brands.",
+    tags: ["Perfume House", "Fragrance Notes", "Sample Discovery"],
+    link: "/perfumes",
   },
   {
-    id: "tech-gadgets",
     title: "Tech Gadgets & Electronics",
-    category: "Online Stores",
-    path: "/tech-gadgets",
+    industry: "Smartphones & Consumer Electronics",
+    category: "E-Commerce",
+    challenge:
+      "Electronics retailers need an organized digital catalog with warranty checks, IMEI verification, and product tracking.",
+    solution:
+      "Built a full consumer electronics storefront with device comparison specs, stock verification, and instant checkout.",
+    outcome:
+      "Builds customer buying confidence and reduces routine price and stock availability inquiries.",
     image: gadgetsImg,
-    description: "Feature-rich online store for smartphone, gadget, and electronics retailers.",
+    tags: ["Consumer Electronics", "IMEI Tracking", "Online Store"],
+    link: "/tech-gadgets",
   },
 ];
 
 export default function Templates() {
-  const [selectedCategory, setSelectedCategory] = useState("All");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [active, setActive] = useState("All");
 
-  const filteredTemplates = useMemo(() => {
-    return TEMPLATES.filter((tpl) => {
-      const matchesCategory =
-        selectedCategory === "All" || tpl.category === selectedCategory;
-      const q = searchQuery.toLowerCase().trim();
-      const matchesSearch =
-        !q ||
-        tpl.title.toLowerCase().includes(q) ||
-        tpl.category.toLowerCase().includes(q) ||
-        tpl.description.toLowerCase().includes(q);
-
-      return matchesCategory && matchesSearch;
-    });
-  }, [selectedCategory, searchQuery]);
+  const filtered =
+    active === "All" ? templates : templates.filter((t) => t.category === active);
 
   return (
     <PageTransition>
       <SEO
         title="Website Templates | Veltrix Hub"
-        description="Browse sample website templates built for Nigerian businesses. Choose a design and we customize it to match your brand, services, and content."
-        keywords="website templates Nigeria, business website designs, contractor website template, dental clinic website, legal website template"
+        description="Explore 18 ready-made website templates across key industries in Nigeria. Each design is fully customizable for your brand, services, and content."
+        keywords="website templates Nigeria, business websites, contractor website, law firm web design, dental practice website, e-commerce templates"
       />
 
-      <div className="bg-slate-950 text-white min-h-screen pt-20 pb-16">
-        {/* HEADER SECTION */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-8 text-center">
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white mb-4">
-            Website Templates
-          </h1>
-          <p className="text-base sm:text-lg text-slate-300 max-w-2xl mx-auto leading-relaxed">
-            Choose a design you like for your business. We will customize the colors, text, images, and features to match your exact brand and services.
-          </p>
+      {/* Hero */}
+      <section className="pt-32 pb-10 bg-brand-navy text-white relative overflow-hidden">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative z-10">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5 }}
+          >
+            <p className="text-xs font-bold uppercase tracking-widest text-brand-orange mb-3">
+              WEBSITE TEMPLATES
+            </p>
+            <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-white mb-6 tracking-tight leading-tight">
+              Ready-to-Deploy Websites<br className="hidden sm:inline" /> for Nigerian Businesses
+            </h1>
+            <p className="text-gray-300 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
+              Explore our ready-made website templates across 18 key industries. Each design is fully customizable to match your brand, services, and content.
+            </p>
+          </motion.div>
         </div>
+      </section>
 
-        {/* SEARCH AND FILTER BAR */}
-        <div className="sticky top-[64px] z-30 bg-slate-950/95 backdrop-blur-md border-y border-slate-800 py-3 shadow-md">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-3">
-            {/* Category Filter Pills */}
-            <div className="flex items-center gap-2 overflow-x-auto w-full md:w-auto pb-1 md:pb-0 scrollbar-none">
-              {CATEGORIES.map((cat) => {
-                const isActive = selectedCategory === cat;
-                const count =
-                  cat === "All"
-                    ? TEMPLATES.length
-                    : TEMPLATES.filter((t) => t.category === cat).length;
+      {/* Filter & Grid */}
+      <section className="py-10 bg-brand-gray border-b border-gray-200">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          {/* Filter tabs */}
+          <div className="flex flex-wrap justify-center gap-2 mb-12">
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setActive(cat)}
+                className={`px-5 py-2.5 rounded-[2px] text-xs font-bold uppercase tracking-wider transition-all duration-200 ${
+                  active === cat
+                    ? "bg-brand-navy text-white"
+                    : "bg-white text-brand-navy hover:bg-gray-100 border border-gray-200"
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
+          </div>
 
-                return (
-                  <button
-                    key={cat}
-                    onClick={() => setSelectedCategory(cat)}
-                    className={`whitespace-nowrap px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-colors shrink-0 flex items-center gap-1.5 ${
-                      isActive
-                        ? "bg-blue-600 text-white font-semibold"
-                        : "bg-slate-900 text-slate-300 hover:text-white hover:bg-slate-800 border border-slate-800"
-                    }`}
-                  >
-                    <span>{cat}</span>
-                    <span
-                      className={`text-[11px] px-1.5 py-0.2 rounded ${
-                        isActive ? "bg-white/20 text-white" : "text-slate-400"
-                      }`}
-                    >
-                      {count}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Search Input */}
-            <div className="relative w-full md:w-64 shrink-0">
-              <Search
-                size={15}
-                className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
-              />
-              <input
-                type="text"
-                placeholder="Search templates..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full bg-slate-900 border border-slate-800 rounded-lg pl-9 pr-8 py-1.5 text-xs sm:text-sm text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 transition-colors"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-white"
+          {/* Cards Grid */}
+          <motion.div
+            layout
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8"
+          >
+            <AnimatePresence mode="popLayout">
+              {filtered.map((t, i) => (
+                <motion.div
+                  key={t.title}
+                  layout
+                  initial={{ opacity: 0, scale: 0.98 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.98 }}
+                  transition={{ duration: 0.3, delay: i * 0.03 }}
+                  className="bg-white rounded-[2px] border border-gray-200 overflow-hidden flex flex-col justify-between"
                 >
-                  Clear
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* TEMPLATES GRID */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-12">
-          <div className="flex items-center justify-between mb-6 text-xs sm:text-sm text-slate-400">
-            <div>
-              Showing <span className="font-semibold text-white">{filteredTemplates.length}</span>{" "}
-              {filteredTemplates.length === 1 ? "template" : "templates"}
-              {selectedCategory !== "All" && ` in ${selectedCategory}`}
-              {searchQuery && ` matching "${searchQuery}"`}
-            </div>
-
-            {(selectedCategory !== "All" || searchQuery) && (
-              <button
-                onClick={() => {
-                  setSelectedCategory("All");
-                  setSearchQuery("");
-                }}
-                className="text-blue-400 hover:text-blue-300 font-medium"
-              >
-                Reset filters
-              </button>
-            )}
-          </div>
-
-          {filteredTemplates.length === 0 ? (
-            <div className="bg-slate-900 border border-slate-800 rounded-xl p-10 text-center max-w-md mx-auto">
-              <Filter size={28} className="mx-auto text-slate-500 mb-3" />
-              <h3 className="text-base font-bold text-white mb-1">No templates found</h3>
-              <p className="text-xs text-slate-400 mb-4">
-                We could not find any templates matching your search.
-              </p>
-              <button
-                onClick={() => {
-                  setSelectedCategory("All");
-                  setSearchQuery("");
-                }}
-                className="px-4 py-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs transition-colors"
-              >
-                View all templates
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredTemplates.map((template) => {
-                const whatsappUrl = `https://wa.me/2348087098270?text=${encodeURIComponent(
-                  `Hello Veltrix Hub, I saw the ${template.title} website template and I am interested in building a website like this for my business.`
-                )}`;
-
-                return (
-                  <motion.div
-                    key={template.id}
-                    layout
-                    initial={{ opacity: 0, y: 15 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.25 }}
-                    className="flex flex-col bg-slate-900 rounded-xl border border-slate-800 hover:border-slate-700 overflow-hidden shadow-sm hover:shadow-lg transition-all group"
-                  >
-                    {/* REAL SCREENSHOT PREVIEW */}
+                  <div>
                     <Link
-                      to={template.path}
-                      className="relative aspect-[16/10] overflow-hidden bg-slate-950 border-b border-slate-800 block cursor-pointer"
+                      to={t.link}
+                      className="block aspect-[16/9] relative overflow-hidden bg-slate-950 border-b border-gray-100 group flex items-center justify-center"
                     >
                       <img
-                        src={template.image}
-                        alt={`${template.title} template preview`}
-                        className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
-                        loading="lazy"
+                        src={t.image}
+                        alt={`${t.title} template preview`}
+                        className="w-full h-full object-contain object-center transition-transform duration-500 ease-out group-hover:scale-105"
                       />
+                      <div className="absolute inset-0 bg-brand-navy/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
+                        <span className="inline-flex items-center gap-2 bg-white text-brand-navy text-xs font-bold uppercase tracking-wider px-4 py-2 rounded-[2px]">
+                          View Template <ExternalLink size={14} />
+                        </span>
+                      </div>
                     </Link>
 
-                    {/* CONTENT BODY */}
-                    <div className="p-5 flex-1 flex flex-col justify-between">
-                      <div>
-                        <span className="text-[11px] font-semibold text-blue-400 block mb-1">
-                          {template.category}
-                        </span>
-                        <h2 className="text-lg font-bold text-white group-hover:text-blue-300 transition-colors mb-2">
-                          {template.title}
-                        </h2>
-                        <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                          {template.description}
-                        </p>
+                    <div className="p-6">
+                      <div className="flex items-center justify-between text-xs font-bold text-brand-muted uppercase tracking-wider mb-2">
+                        <span>{t.category}</span>
+                        <span className="text-brand-blue">{t.industry}</span>
                       </div>
 
-                      {/* ACTION BUTTONS */}
-                      <div className="pt-4 mt-5 border-t border-slate-800 flex items-center gap-2.5">
+                      <h3 className="font-extrabold text-brand-navy text-xl mb-4">
                         <Link
-                          to={template.path}
-                          className="flex-1 py-2.5 px-3 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors"
+                          to={t.link}
+                          className="hover:text-brand-blue transition-colors"
                         >
-                          <span>Live Demo</span>
-                          <ExternalLink size={13} />
+                          {t.title}
                         </Link>
+                      </h3>
 
-                        <a
-                          href={whatsappUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="py-2.5 px-3 rounded-lg bg-emerald-600/15 hover:bg-emerald-600/25 text-emerald-400 border border-emerald-500/30 font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-colors"
-                          title="Get this template on WhatsApp"
-                        >
-                          <FaWhatsapp size={15} />
-                          <span>Get Template</span>
-                        </a>
+                      <div className="space-y-2.5 text-xs text-brand-text mb-6 bg-gray-50 p-4 border border-gray-200 rounded-[2px]">
+                        <div>
+                          <span className="font-bold text-brand-navy block">Challenge:</span>
+                          <p>{t.challenge}</p>
+                        </div>
+                        <div>
+                          <span className="font-bold text-brand-navy block">Solution:</span>
+                          <p>{t.solution}</p>
+                        </div>
+                        <div>
+                          <span className="font-bold text-brand-blue block">Outcome:</span>
+                          <p className="font-semibold text-brand-navy">{t.outcome}</p>
+                        </div>
                       </div>
                     </div>
-                  </motion.div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+                  </div>
 
-        {/* BOTTOM SECTION */}
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 sm:p-10 text-center max-w-3xl mx-auto">
-            <h2 className="text-xl sm:text-2xl font-bold text-white mb-2">
-              Need a custom website?
-            </h2>
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed mb-6 max-w-xl mx-auto">
-              If you have specific requirements or want a website built from scratch for your business, we can design and develop it for you.
-            </p>
-            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-              <Link
-                to="/contact"
-                className="w-full sm:w-auto py-2.5 px-5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors"
-              >
-                <span>Contact Us</span>
-                <ArrowRight size={14} />
-              </Link>
-              <a
-                href="https://wa.me/2348087098270?text=Hello%20Veltrix%20Hub%2C%20I%20would%20like%20to%20discuss%20a%20website%20project%20for%20my%20business."
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full sm:w-auto py-2.5 px-5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-emerald-500/30 font-semibold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors"
-              >
-                <FaWhatsapp size={15} />
-                <span>Chat on WhatsApp</span>
-              </a>
-            </div>
-          </div>
+                  <div className="p-6 pt-0 border-t border-gray-100 mt-auto flex items-center justify-between">
+                    <div className="flex flex-wrap gap-1.5">
+                      {t.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="px-2 py-0.5 rounded-[2px] text-[10px] font-bold uppercase bg-gray-100 text-brand-navy"
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </div>
+
+                    <Link
+                      to={t.link}
+                      className="text-xs font-bold uppercase text-brand-navy hover:text-brand-blue inline-flex items-center gap-1 shrink-0 ml-2"
+                    >
+                      View <ArrowRight size={14} />
+                    </Link>
+                  </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </motion.div>
         </div>
-      </div>
+      </section>
+
+      {/* CTA */}
+      <section className="py-10 bg-white">
+        <div className="max-w-4xl mx-auto px-4 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+          >
+            <h2 className="text-3xl sm:text-4xl font-extrabold text-brand-navy mb-4">
+              Need a Custom Website for Your Business?
+            </h2>
+            <p className="text-brand-text text-base sm:text-lg mb-8">
+              Every template above can be customized for your company, or we can build a completely bespoke website tailored to your exact requirements.
+            </p>
+            <a
+              href="https://wa.me/2348087098270?text=Hello%20Veltrix%20Hub%2C%20I'd%20like%20to%20discuss%20a%20website%20template%20for%20my%20business."
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-brand-navy hover:bg-brand-blue text-white font-semibold px-8 py-4 rounded-[2px] transition-colors duration-200 inline-flex items-center gap-2"
+            >
+              Get a Free Consultation <ArrowRight size={18} />
+            </a>
+          </motion.div>
+        </div>
+      </section>
     </PageTransition>
   );
 }
