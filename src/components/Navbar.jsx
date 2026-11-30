@@ -7,9 +7,6 @@ import {
   ArrowRight,
   ChevronDown,
   Layers,
-  Lock,
-  LogOut,
-  ShieldCheck,
   Phone,
   HardHat,
   Paintbrush,
@@ -24,7 +21,6 @@ import {
   Flame,
 } from "lucide-react";
 import { FaWhatsapp } from "react-icons/fa";
-import { useAuth } from "../context/AuthContext";
 import logo from "../assets/logo.png";
 
 const navLinks = [
@@ -55,7 +51,6 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [demosExpanded, setDemosExpanded] = useState(false);
   const location = useLocation();
-  const { isAuthenticated, user, logout } = useAuth();
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 30);
@@ -131,41 +126,8 @@ export default function Navbar() {
             </a>
           </nav>
 
-          {/* Desktop CTA & Portal Buttons */}
+          {/* Desktop CTA Button */}
           <div className="hidden md:flex items-center gap-3">
-            {isAuthenticated ? (
-              <div className="flex items-center gap-2">
-                <Link
-                  to="/outreach"
-                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded text-xs font-bold uppercase tracking-wider bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/25 transition-colors"
-                >
-                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                  <span>Outreach Console</span>
-                </Link>
-                <button
-                  type="button"
-                  onClick={logout}
-                  title="Sign Out"
-                  className="p-2 text-slate-400 hover:text-white transition-colors"
-                >
-                  <LogOut size={16} />
-                </button>
-              </div>
-            ) : (
-              <Link
-                to="/login"
-                className={`p-2 rounded text-xs font-semibold inline-flex items-center gap-1 transition-colors ${
-                  !scrolled && !isHero
-                    ? "text-slate-600 hover:text-brand-navy"
-                    : "text-slate-300 hover:text-white"
-                }`}
-                title="Staff & Outreach Login"
-              >
-                <Lock size={14} />
-                <span className="text-[11px] uppercase tracking-wider font-bold">Portal</span>
-              </Link>
-            )}
-
             <Link
               to="/contact"
               className={`text-xs font-bold uppercase tracking-wider py-3 px-5 rounded-[4px] transition-all duration-200 inline-flex items-center gap-2 group ${
@@ -285,59 +247,7 @@ export default function Navbar() {
                 )}
               </div>
 
-              {/* SECTION 3: STAFF & OUTREACH CONSOLE */}
-              <div className="pt-2 border-t border-slate-800/80">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block px-2 mb-2">
-                  Staff & Outreach Portal
-                </span>
-                {isAuthenticated ? (
-                  <div className="p-3 bg-emerald-950/30 border border-emerald-500/30 rounded-xl space-y-2">
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-emerald-400 text-xs font-bold">
-                        <ShieldCheck size={16} />
-                        <span>Logged in as {user?.username}</span>
-                      </div>
-                      <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded font-bold uppercase">
-                        Active
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-2 pt-1">
-                      <Link
-                        to="/outreach"
-                        onClick={() => setMobileOpen(false)}
-                        className="flex-1 text-center py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-xs font-bold uppercase tracking-wider transition-colors"
-                      >
-                        Outreach Console
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          logout();
-                          setMobileOpen(false);
-                        }}
-                        className="p-2 text-slate-400 hover:text-white bg-slate-800 rounded transition-colors"
-                        title="Sign Out"
-                      >
-                        <LogOut size={16} />
-                      </button>
-                    </div>
-                  </div>
-                ) : (
-                  <Link
-                    to="/login"
-                    onClick={() => setMobileOpen(false)}
-                    className="flex items-center justify-between px-3 py-2.5 rounded-lg bg-slate-900 border border-slate-800 text-xs font-semibold text-slate-300 hover:text-white transition-colors"
-                  >
-                    <div className="flex items-center gap-2">
-                      <Lock size={14} className="text-blue-400" />
-                      <span>Executive & Outreach Login</span>
-                    </div>
-                    <ArrowRight size={13} className="text-slate-500" />
-                  </Link>
-                )}
-              </div>
-
-              {/* SECTION 4: DIRECT QUICK CONTACT ACTION BUTTONS */}
+              {/* SECTION 3: DIRECT QUICK CONTACT ACTION BUTTONS */}
               <div className="pt-2 border-t border-slate-800/80 space-y-2.5">
                 <Link
                   to="/contact"
