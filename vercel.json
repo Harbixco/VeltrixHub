@@ -1,7 +1,7 @@
 {
   "crons": [
     {
-      "path": "/api/extract?mode=daily&count=8",
+      "path": "/api/extract?mode=daily&count=10",
       "schedule": "0 6 * * *"
     },
     {

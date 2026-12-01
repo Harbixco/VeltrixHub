@@ -1655,6 +1655,8 @@ export default function OutreachDashboard() {
                   <option value={10}>10 Verified Leads (Recommended)</option>
                   <option value={15}>15 Verified Leads</option>
                   <option value={25}>25 Verified Leads</option>
+                  <option value={50}>50 Verified Leads</option>
+                  <option value={75}>75 Verified Leads (Full Daily Target)</option>
                 </select>
               </div>
 

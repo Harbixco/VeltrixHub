@@ -700,10 +700,14 @@ export default async function handler(req, res) {
       });
     }
 
+    const remainingDailyQuota = Math.max(0, TOTAL_DAILY_LIMIT - sentTodayCount);
+    const activeBatchLeads =
+      mode === "send" ? pendingLeads.slice(0, remainingDailyQuota) : pendingLeads;
+
     const dispatchedInThisCall = [];
 
-    for (let i = 0; i < pendingLeads.length; i++) {
-      const lead = pendingLeads[i];
+    for (let i = 0; i < activeBatchLeads.length; i++) {
+      const lead = activeBatchLeads[i];
       const normLead = normalizeLead(lead);
       const recipient = normLead.email;
 
