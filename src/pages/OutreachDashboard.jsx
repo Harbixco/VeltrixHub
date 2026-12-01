@@ -5,6 +5,7 @@ import {
   generatePitchContent,
   buildWhatsAppPitchUrl,
   buildWhatsAppFollowUpUrl,
+  NIGERIAN_STATES,
 } from "../../api/_outreachCore.js";
 import { FaWhatsapp } from "react-icons/fa";
 import {
@@ -244,8 +245,17 @@ export default function OutreachDashboard() {
   const [isExtracting, setIsExtracting] = useState(false);
   const [extractCount, setExtractCount] = useState(10);
   const [extractNiche, setExtractNiche] = useState("all");
+  const [extractState, setExtractState] = useState("all");
+  const [activeRotationState, setActiveRotationState] = useState({
+    currentState: "Lagos",
+    currentCity: "Lagos",
+    stateIndex: 0,
+    totalStates: NIGERIAN_STATES.length,
+    completedStates: [],
+  });
   const [extractStatus, setExtractStatus] = useState("");
   const [extractAlert, setExtractAlert] = useState(null);
+  const extractStopRef = useRef(false);
 
   // Outreach Dispatch State
   const [isDispatching, setIsDispatching] = useState(false);
@@ -303,12 +313,17 @@ export default function OutreachDashboard() {
         const rawText = await res.text();
         try {
           const data = JSON.parse(rawText);
-          if (data.success && Array.isArray(data.leads) && data.leads.length > 0) {
-            const sanitized = data.leads.map((l) => ({
-              ...l,
-              demo_url: getDemoUrl(l),
-            }));
-            setLeads(sanitized);
+          if (data.success && Array.isArray(data.leads)) {
+            if (data.leads.length > 0) {
+              const sanitized = data.leads.map((l) => ({
+                ...l,
+                demo_url: getDemoUrl(l),
+              }));
+              setLeads(sanitized);
+            }
+            if (data.cursor) {
+              setActiveRotationState((prev) => ({ ...prev, ...data.cursor }));
+            }
           }
         } catch (jsonErr) {
           console.warn("Notice parsing live leads:", jsonErr.message);
@@ -503,57 +518,94 @@ export default function OutreachDashboard() {
     };
   }, [dispatchRunning]);
 
-  // Handle Automated Lead Extraction
-  const handleExtractLeads = async () => {
+  // Handle Batched Nigerian Lead Extraction (prevents Vercel serverless timeouts & rotates across all 37 states)
+  const runBatchedExtraction = async (requestedTotal, isDailyAuto = false) => {
     if (isExtracting) return;
     setIsExtracting(true);
     setExtractAlert(null);
-    setExtractStatus("Connecting to Google Places API (New) for Lagos & Abuja...");
+    extractStopRef.current = false;
+
+    const targetRegionLabel =
+      extractState === "all"
+        ? `Auto-Rotating Nigerian States (starting at ${activeRotationState.currentState})`
+        : `${extractState} State, Nigeria`;
+    setExtractStatus(`Connecting to Google Places API for ${targetRegionLabel}...`);
+
+    let totalAdded = 0;
+    let zeroHitBatches = 0;
+    let latestState = activeRotationState.currentState;
+    const maxBatches = isDailyAuto ? 18 : Math.max(Math.ceil(requestedTotal / 5) + 2, 3);
 
     try {
-      setTimeout(() => {
-        setExtractStatus("Crawling company websites for authentic business emails...");
-      }, 2000);
+      for (let b = 0; b < maxBatches; b++) {
+        if (extractStopRef.current || totalAdded >= requestedTotal) break;
 
-      setTimeout(() => {
-        setExtractStatus("Mapping verified prospects to dedicated industry demo URLs...");
-      }, 5000);
-
-      const payload = {
-        count: extractCount,
-        niche: extractNiche === "all" ? null : extractNiche,
-      };
-
-      const res = await fetch(getApiUrl("/api/extract"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-
-      const rawText = await res.text();
-      let data;
-      try {
-        data = JSON.parse(rawText);
-      } catch (jsonErr) {
-        throw new Error(
-          res.status === 504 || res.status === 502
-            ? `Gateway timeout (${res.status}). The website crawler exceeded the response threshold. Please extract in smaller batches (5-10 leads).`
-            : `Server returned non-JSON response (${res.status}): ${rawText.slice(0, 100)}`
+        const batchTarget = Math.min(5, requestedTotal - totalAdded);
+        setExtractStatus(
+          `Batch ${b + 1}: Prospecting ${latestState} State, Nigeria (${totalAdded}/${requestedTotal} verified leads found)...`
         );
+
+        const payload = {
+          mode: isDailyAuto ? "daily" : "manual",
+          count: batchTarget,
+          niche: extractNiche === "all" ? null : extractNiche,
+          state: extractState === "all" ? null : extractState,
+        };
+
+        const res = await fetch(getApiUrl("/api/extract"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+
+        const rawText = await res.text();
+        let data;
+        try {
+          data = JSON.parse(rawText);
+        } catch {
+          throw new Error(
+            res.status === 504 || res.status === 502
+              ? `Gateway timeout (${res.status}) while crawling. Partial leads (${totalAdded}) were saved.`
+              : `Server returned non-JSON response (${res.status}): ${rawText.slice(0, 100)}`
+          );
+        }
+
+        if (!data.success) {
+          throw new Error(data.error || "Failed to extract leads.");
+        }
+
+        const batchAdded = Number(data.added_count || 0);
+        totalAdded += batchAdded;
+        if (data.currentState) {
+          latestState = data.currentState;
+          setActiveRotationState({
+            currentState: data.currentState,
+            currentCity: data.currentCity || data.currentState,
+            stateIndex: data.stateIndex || 0,
+            totalStates: data.totalStates || NIGERIAN_STATES.length,
+            completedStates: data.completedStates || [],
+          });
+        }
+
+        if (batchAdded > 0) {
+          zeroHitBatches = 0;
+          await fetchLeads();
+        } else {
+          zeroHitBatches++;
+        }
+
+        if (zeroHitBatches >= 4) {
+          break;
+        }
       }
 
-      if (data.success) {
-        setExtractAlert({
-          type: "success",
-          message: `Successfully extracted ${data.added_count} verified businesses. Saved to MongoDB Atlas and leads_veltrixhub.csv.`,
-        });
-        await fetchLeads();
-      } else {
-        setExtractAlert({
-          type: "error",
-          message: data.error || "Failed to extract leads. Please check API key settings.",
-        });
-      }
+      await fetchLeads();
+      setExtractAlert({
+        type: "success",
+        message: extractStopRef.current
+          ? `Extraction paused. Saved ${totalAdded} verified Nigerian businesses (Active state: ${latestState}).`
+          : `Successfully extracted ${totalAdded} verified Nigerian businesses. Active state cursor: ${latestState}.`,
+      });
     } catch (err) {
       setExtractAlert({
         type: "error",
@@ -563,6 +615,13 @@ export default function OutreachDashboard() {
       setIsExtracting(false);
       setExtractStatus("");
     }
+  };
+
+  const handleExtractLeads = () => runBatchedExtraction(extractCount, false);
+  const handleRunDailyProspecting = () => runBatchedExtraction(75, true);
+  const handleStopExtraction = () => {
+    extractStopRef.current = true;
+    setExtractStatus("Stopping extraction after current batch...");
   };
 
   // Stop Active Pitch Dispatch Engine
@@ -755,26 +814,43 @@ export default function OutreachDashboard() {
     setTimeout(() => setCopiedCmd(""), 2000);
   };
 
-  const handleAddLead = (e) => {
+  const handleAddLead = async (e) => {
     e.preventDefault();
     if (!newLead.business_name || !newLead.email) return;
-    const created = {
-      id: Date.now(),
-      ...newLead,
-      status: "pending",
-      sent_at: "",
-      sent_by: ""
-    };
-    setLeads([created, ...leads]);
-    setShowAddModal(false);
-    setNewLead({
-      business_name: "",
-      contact_name: "",
-      email: "",
-      niche: "painting",
-      city: "Lagos",
-      demo_url: "https://veltrixhub.ng/painting"
-    });
+    try {
+      const res = await fetch(getApiUrl("/api/extract"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "add_lead", ...newLead }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setExtractAlert({
+          type: "error",
+          message: data.error || "Failed to save lead.",
+        });
+        return;
+      }
+      setExtractAlert({
+        type: "success",
+        message: data.message || `Saved ${newLead.business_name} to MongoDB.`,
+      });
+      await fetchLeads();
+      setShowAddModal(false);
+      setNewLead({
+        business_name: "",
+        contact_name: "",
+        email: "",
+        niche: "painting",
+        city: "Lagos",
+        demo_url: "https://veltrixhub.ng/painting",
+      });
+    } catch (err) {
+      setExtractAlert({
+        type: "error",
+        message: `Error saving lead: ${err.message}`,
+      });
+    }
   };
 
   const handleDownloadCSV = () => {
@@ -828,7 +904,7 @@ export default function OutreachDashboard() {
       ? "100.0"
       : "0.0";
 
-  const emailPendingCount = dispatchProgress.pending || leads.filter((l) => l.status === "pending").length;
+  const emailPendingCount = leads.filter((l) => (l.status || "pending") === "pending").length;
   const waReadyCount = whatsappLeads.filter((l) => l.status !== "whatsapp_sent").length;
   const waSentCount = whatsappLeads.filter((l) => l.status === "whatsapp_sent").length;
   const totalDatabaseLeads = leads.length + whatsappLeads.length;
@@ -1080,16 +1156,22 @@ export default function OutreachDashboard() {
         <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-sm">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-2 max-w-xl">
-              <h2 className="text-xl sm:text-2xl font-bold text-white">
-                Lead Extraction
-              </h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-xl sm:text-2xl font-bold text-white">
+                  Lead Extraction
+                </h2>
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                  <MapPin className="w-3 h-3" />
+                  Active State: {activeRotationState.currentState} ({(activeRotationState.stateIndex || 0) + 1}/{activeRotationState.totalStates || NIGERIAN_STATES.length})
+                </span>
+              </div>
               <p className="text-sm text-slate-300 leading-relaxed">
-                Queries Google Places, audits sites for mobile/WhatsApp gaps, verifies email MX records, and saves qualified SME leads to MongoDB.
+                Queries Google Places across all 36 Nigerian states and FCT Abuja, audits websites for mobile/WhatsApp gaps, verifies email MX records, and automatically rotates to the next Nigerian state when a region is exhausted.
               </p>
             </div>
 
             {/* Extraction Action Controls */}
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 bg-slate-950/80 p-3 rounded-xl border border-slate-800">
+            <div className="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 bg-slate-950/80 p-3 rounded-xl border border-slate-800">
               {/* Batch Size Selector */}
               <div className="flex flex-col">
                 <label className="text-[10px] uppercase font-semibold text-slate-400 px-1 mb-1">
@@ -1105,6 +1187,26 @@ export default function OutreachDashboard() {
                   <option value={10}>10 Verified Leads (Recommended)</option>
                   <option value={15}>15 Verified Leads</option>
                   <option value={25}>25 Verified Leads</option>
+                </select>
+              </div>
+
+              {/* Target State Selector */}
+              <div className="flex flex-col">
+                <label className="text-[10px] uppercase font-semibold text-slate-400 px-1 mb-1">
+                  Nigerian State
+                </label>
+                <select
+                  value={extractState}
+                  onChange={(e) => setExtractState(e.target.value)}
+                  disabled={isExtracting}
+                  className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs font-semibold text-slate-200 focus:outline-none focus:border-blue-500 cursor-pointer"
+                >
+                  <option value="all">Auto-Rotate All 37 States</option>
+                  {NIGERIAN_STATES.map((s) => (
+                    <option key={s.state} value={s.state}>
+                      {s.state} ({s.city})
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -1158,19 +1260,29 @@ export default function OutreachDashboard() {
                   )}
                 </button>
 
-                <button
-                  onClick={() => handleStartDispatch("daily")}
-                  disabled={isDispatching || dispatchRunning}
-                  className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold border transition shadow-lg ${
-                    dispatchRunning
-                      ? "bg-slate-800/40 border-slate-700 text-slate-500 cursor-not-allowed"
-                      : "bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 border-emerald-600/50 active:scale-95"
-                  }`}
-                  title="Sources 75 targeted businesses with No Website or Outdated Sites across top buying niches (Contractors, Painting, Cleaning, Auto, Dental, Law, Solar, Pest)"
-                >
-                  <Clock className="w-4 h-4 text-emerald-400" />
-                  <span>Run 7:00 AM Daily Prospecting (75 Leads)</span>
-                </button>
+                {isExtracting ? (
+                  <button
+                    onClick={handleStopExtraction}
+                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-bold text-rose-200 bg-rose-950/80 hover:bg-rose-900 border border-rose-600/60 transition shadow-lg active:scale-95"
+                  >
+                    <Square className="w-3.5 h-3.5 fill-rose-300 text-rose-300" />
+                    <span>Stop Extraction</span>
+                  </button>
+                ) : (
+                  <button
+                    onClick={handleRunDailyProspecting}
+                    disabled={isDispatching || dispatchRunning}
+                    className={`inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg text-sm font-bold border transition shadow-lg ${
+                      dispatchRunning
+                        ? "bg-slate-800/40 border-slate-700 text-slate-500 cursor-not-allowed"
+                        : "bg-emerald-950/60 hover:bg-emerald-900/80 text-emerald-300 border-emerald-600/50 active:scale-95"
+                    }`}
+                    title="Prospects up to 75 verified Nigerian businesses rotating across Nigerian states"
+                  >
+                    <Clock className="w-4 h-4 text-emerald-400" />
+                    <span>Run 7:00 AM Daily Prospecting (75 Leads)</span>
+                  </button>
+                )}
               </div>
             </div>
           </div>
@@ -2227,10 +2339,34 @@ export default function OutreachDashboard() {
                             <Eye className="w-3 h-3 text-emerald-400" />
                             Opened ({tracking.open_count}x)
                           </span>
+                        ) : lead.status === "replied" ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                            <Inbox className="w-3 h-3 text-emerald-400" />
+                            Replied
+                          </span>
+                        ) : lead.status === "followup_sent" ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                            <CheckCircle2 className="w-3 h-3 text-indigo-400" />
+                            Follow-Up Sent
+                          </span>
                         ) : lead.status === "sent" ? (
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">
                             <CheckCircle2 className="w-3 h-3 text-slate-400" />
                             Delivered
+                          </span>
+                        ) : lead.status === "invalid_domain" || lead.status === "invalid_format" ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-500/10 text-rose-300 border border-rose-500/30">
+                            <AlertCircle className="w-3 h-3 text-rose-400" />
+                            Invalid Domain
+                          </span>
+                        ) : lead.status === "failed" ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                            <AlertCircle className="w-3 h-3 text-rose-400" />
+                            Failed
+                          </span>
+                        ) : lead.status === "skipped_enterprise" || lead.status === "skipped_duplicate" || lead.status === "skipped_foreign" ? (
+                          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800/60 text-slate-400 border border-slate-700/60">
+                            Skipped
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 capitalize">

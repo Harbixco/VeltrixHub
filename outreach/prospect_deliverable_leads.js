@@ -1,9 +1,10 @@
-// High-Speed SME Lead Harvester with Website Conversion Audit & Real-Time DNS MX Verification
+// High-Speed Nigerian SME Lead Harvester with 37-State Rotation, Conversion Audit & DNS MX Verification
 import { MongoClient } from "mongodb";
 import dns from "dns";
 import { promisify } from "util";
 import fs from "fs";
 import path from "path";
+import { fileURLToPath } from "url";
 import {
   cleanEmail,
   isFreeEmailDomain,
@@ -11,7 +12,14 @@ import {
   isEnterpriseOrSkipLead,
   auditWebsiteHtml,
   classifyLeadPitchTrack,
+  NIGERIAN_STATES,
+  EXTRACTION_NICHES,
+  isNigerianPlace,
+  detectNigerianLocation,
 } from "../api/_outreachCore.js";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const resolveMx = promisify(dns.resolveMx);
 
@@ -24,156 +32,9 @@ const MONGODB_URI =
 
 const DB_NAME = "veltrix_leads";
 const LEADS_COLLECTION = "leads";
-const CSV_PATH = path.join(process.cwd(), "outreach", "leads_veltrixhub.csv");
-
-const NICHES = [
-  {
-    key: "contractor",
-    label: "Building Contractors",
-    queries: [
-      "building contractor in Ikeja Lagos",
-      "construction company in Lekki Lagos",
-      "renovation contractor in Victoria Island Lagos",
-      "civil engineering construction in Abuja",
-      "building contractor in Port Harcourt",
-      "construction firm in Yaba Lagos",
-      "general contractor in Surulere Lagos",
-    ],
-    demo_url: "https://veltrixhub.ng/contractor",
-  },
-  {
-    key: "painting",
-    label: "Painting & Finishing",
-    queries: [
-      "painting company in Lagos",
-      "house painters in Lekki Lagos",
-      "painting contractor in Ikeja",
-      "painting services in Abuja",
-      "industrial painting company in Lagos",
-      "commercial painting contractor in Port Harcourt",
-      "paint manufacturing and finishing in Lagos",
-    ],
-    demo_url: "https://veltrixhub.ng/painting",
-  },
-  {
-    key: "cleaning",
-    label: "Commercial Cleaning",
-    queries: [
-      "commercial cleaning company in Victoria Island Lagos",
-      "cleaning services in Lekki Lagos",
-      "janitorial services in Ikeja",
-      "facility management cleaning in Abuja",
-      "cleaning company in Port Harcourt",
-      "office cleaning services in Yaba Lagos",
-      "cleaning and fumigation company in Lagos",
-    ],
-    demo_url: "https://veltrixhub.ng/cleaning",
-  },
-  {
-    key: "auto-repair",
-    label: "Auto Repair & Diagnostics",
-    queries: [
-      "auto repair workshop in Ikeja Lagos",
-      "car diagnostic center in Lekki Lagos",
-      "auto mechanic workshop in Victoria Island",
-      "auto repair center in Garki Abuja",
-      "car repair service in Port Harcourt",
-      "automobile engineering in Surulere Lagos",
-      "car service workshop in Yaba Lagos",
-    ],
-    demo_url: "https://veltrixhub.ng/auto-repair",
-  },
-  {
-    key: "dental-care",
-    label: "Dental Clinics",
-    queries: [
-      "dental clinic in Victoria Island Lagos",
-      "dental care practice in Lekki Lagos",
-      "dentist hospital in Ikeja Lagos",
-      "dental clinic in Wuse Abuja",
-      "dental clinic in Maitama Abuja",
-      "family dental care in Surulere Lagos",
-      "dental surgery clinic in Port Harcourt",
-    ],
-    demo_url: "https://veltrixhub.ng/dental-care",
-  },
-  {
-    key: "personal-injury",
-    label: "Commercial Law Firms",
-    queries: [
-      "law firm in Victoria Island Lagos",
-      "legal practitioners in Ikeja Lagos",
-      "barristers solicitors in Lekki Lagos",
-      "commercial law firm in Maitama Abuja",
-      "law firm in Port Harcourt",
-      "solicitors and advocates in Yaba Lagos",
-      "corporate legal counsel in Lagos",
-    ],
-    demo_url: "https://veltrixhub.ng/personal-injury",
-  },
-  {
-    key: "electrical",
-    label: "Solar & Inverter Engineering",
-    queries: [
-      "solar inverter installation company in Lagos",
-      "solar company in Ikeja Lagos",
-      "electrical engineering contractor in Lekki",
-      "solar energy systems in Abuja",
-      "inverter solar installation in Port Harcourt",
-      "renewable energy solar in Victoria Island",
-      "electrical wiring and installation in Lagos",
-    ],
-    demo_url: "https://veltrixhub.ng/electrical",
-  },
-  {
-    key: "pest-control",
-    label: "Pest Control & Fumigation",
-    queries: [
-      "pest control services in Lagos",
-      "fumigation company in Lekki Lagos",
-      "pest control company in Ikeja",
-      "fumigation services in Abuja",
-      "commercial pest control in Port Harcourt",
-      "termite treatment in Victoria Island Lagos",
-    ],
-    demo_url: "https://veltrixhub.ng/pest-control",
-  },
-  {
-    key: "fashion",
-    label: "Fashion & Boutiques",
-    queries: [
-      "fashion boutique in Lekki Lagos",
-      "designer clothing boutique in Victoria Island Lagos",
-      "bespoke fashion house in Ikeja Lagos",
-      "luxury fashion store in Wuse Abuja",
-      "clothing brand in Lagos",
-    ],
-    demo_url: "https://veltrixhub.ng/fashion",
-  },
-  {
-    key: "tech-gadgets",
-    label: "Tech & Gadgets Stores",
-    queries: [
-      "gadget store in Ikeja Lagos",
-      "phone and laptop shop in Victoria Island Lagos",
-      "smartphones accessories in Lekki Lagos",
-      "computer store in Abuja",
-      "tech retail store in Yaba Lagos",
-    ],
-    demo_url: "https://veltrixhub.ng/tech-gadgets",
-  },
-  {
-    key: "perfumes",
-    label: "Luxury Perfumes",
-    queries: [
-      "perfume store in Lekki Lagos",
-      "luxury fragrance boutique in Victoria Island",
-      "designer perfume shop in Ikeja Lagos",
-      "perfume boutique in Abuja",
-    ],
-    demo_url: "https://veltrixhub.ng/perfumes",
-  },
-];
+const STATE_COLLECTION = "outreach_state";
+const CSV_PATH = path.join(__dirname, "leads_veltrixhub.csv");
+const DAILY_STATE_PATH = path.join(__dirname, ".daily_state.json");
 
 function withTimeout(promise, ms, fallback = null) {
   let timer;
@@ -217,7 +78,6 @@ function extractEmailsFromHtml(html, foundSet) {
 const BROWSER_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
-/** Audits the business website for conversion gaps and scrapes reachable emails if qualified. */
 async function auditAndScrapeWebsite(websiteUrl) {
   if (!websiteUrl || isSocialOrDirectoryUrl(websiteUrl)) {
     return { audit: { isQualified: false, reasons: [] }, emails: [] };
@@ -277,14 +137,50 @@ async function auditAndScrapeWebsite(websiteUrl) {
   return { audit, emails: Array.from(found) };
 }
 
+async function appendDbLog(stateCol, message) {
+  const line = `[${new Date().toISOString()}] ${message}`;
+  try {
+    await stateCol.updateOne(
+      { _id: "current_state" },
+      {
+        $push: { logs: { $each: [line], $slice: -60 } },
+        $set: { lastActivity: new Date() },
+      },
+      { upsert: true }
+    );
+  } catch {
+    // Safe fallback
+  }
+}
+
 async function main() {
-  console.log("=== STARTING HIGH-SPEED DELIVERABLE LEAD HARVESTER ===");
+  console.log("=== STARTING NIGERIA 37-STATE DELIVERABLE LEAD HARVESTER ===");
   const client = new MongoClient(MONGODB_URI, { serverSelectionTimeoutMS: 5000 });
   await client.connect();
   const db = client.db(DB_NAME);
   const leadsCol = db.collection(LEADS_COLLECTION);
+  const stateCol = db.collection(STATE_COLLECTION);
 
-  // Load existing emails & corporate domains to avoid duplicate company outreach
+  // Load saved Nigerian state cursor
+  let cursor = {
+    stateIndex: 0,
+    nicheIndex: 0,
+    districtIndex: 0,
+    completedStates: [],
+    zeroHitQueriesInState: 0,
+  };
+  const savedCursor = await stateCol.findOne({ _id: "extraction_cursor" });
+  if (savedCursor) {
+    cursor = {
+      stateIndex: Number(savedCursor.stateIndex || 0) % NIGERIAN_STATES.length,
+      nicheIndex: Number(savedCursor.nicheIndex || 0),
+      districtIndex: Number(savedCursor.districtIndex || 0),
+      completedStates: Array.isArray(savedCursor.completedStates) ? savedCursor.completedStates : [],
+      zeroHitQueriesInState: Number(savedCursor.zeroHitQueriesInState || 0),
+    };
+  }
+
+  // Load existing emails & corporate domains to avoid duplicates
   const existingDocs = await leadsCol.find({}, { projection: { email: 1 } }).toArray();
   const existingEmails = new Set(existingDocs.map((d) => (d.email || "").toLowerCase().trim()).filter(Boolean));
   const existingDomains = new Set(
@@ -293,151 +189,269 @@ async function main() {
       .map((em) => em.split("@")[1])
   );
 
-  // Current pending deliverable count
   const currentPending = await leadsCol.countDocuments({ status: "pending", is_deliverable: true });
   console.log(`Current pending deliverable leads: ${currentPending}`);
 
-  const TARGET_TOTAL = 80;
-  const NEEDED = Math.max(TARGET_TOTAL - currentPending, 25);
-  console.log(`Targeting to harvest at least ${NEEDED} fresh MX-verified leads (to hit ${TARGET_TOTAL} total in queue)...`);
+  const TARGET_TOTAL = 75;
+  const NEEDED = Math.max(TARGET_TOTAL - currentPending, 35);
+  console.log(
+    `Targeting ${NEEDED} fresh MX-verified Nigerian leads starting from ${NIGERIAN_STATES[cursor.stateIndex].state} State...`
+  );
 
   let addedCount = 0;
-  const maxPerNiche = Math.ceil(NEEDED / NICHES.length) + 2;
+  const nicheKeys = Object.keys(EXTRACTION_NICHES);
 
-  for (const niche of NICHES) {
+  // Traverse Nigerian States starting from persistent cursor
+  for (let offset = 0; offset < NIGERIAN_STATES.length; offset++) {
     if (addedCount >= NEEDED) break;
-    let nicheCount = 0;
-    console.log(`\nExploring ${niche.label} (${niche.key})...`);
 
-    for (const query of niche.queries) {
-      if (addedCount >= NEEDED || nicheCount >= maxPerNiche) break;
+    const sIdx = (cursor.stateIndex + offset) % NIGERIAN_STATES.length;
+    const stateEntry = NIGERIAN_STATES[sIdx];
+    let stateExhausted = false;
+    let hitsInState = 0;
+    let consecutiveZeroHitQueries = 0;
 
-      try {
-        const placesResp = await fetch("https://places.googleapis.com/v1/places:searchText", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            "X-Goog-Api-Key": GOOGLE_PLACES_KEY,
-            "X-Goog-FieldMask":
-              "places.displayName,places.formattedAddress,places.nationalPhoneNumber,places.websiteUri",
-          },
-          body: JSON.stringify({ textQuery: query }),
-          signal: AbortSignal.timeout(8000),
-        });
+    console.log(`\n>>> PROSPECTING STATE [${sIdx + 1}/${NIGERIAN_STATES.length}]: ${stateEntry.state} (${stateEntry.city}), Nigeria <<<`);
+    await appendDbLog(stateCol, `[AUTO 7AM NIGERIA PROSPECTOR] Scanning ${stateEntry.state} State (${stateEntry.city})...`);
 
-        if (!placesResp.ok) continue;
-        const placesData = await placesResp.json();
-        const places = (placesData.places || []).filter((p) => {
-          const name = p.displayName?.text?.trim();
-          const web = p.websiteUri || "";
-          return name && web && !isEnterpriseOrSkipLead(name, "", web, "Google Places");
-        });
+    const startNicheIdx = offset === 0 ? cursor.nicheIndex % nicheKeys.length : 0;
 
-        // Audit & scrape all candidate sites for this query concurrently with strict per-site cap
-        const auditedResults = await Promise.all(
-          places.map(async (place) => {
-            const website = place.websiteUri || "";
-            const { audit, emails } = await withTimeout(
-              auditAndScrapeWebsite(website),
-              6000,
-              { audit: { isQualified: false, reasons: [] }, emails: [] }
-            );
-            return { place, website, audit, emails };
-          })
-        );
+    for (let nOffset = 0; nOffset < nicheKeys.length; nOffset++) {
+      if (addedCount >= NEEDED || stateExhausted) break;
 
-        const hits = auditedResults.filter((r) => r.audit.isQualified && r.emails.length > 0).length;
-        console.log(`  Query "${query}": ${places.length} SME sites checked, ${hits} qualified w/ email`);
+      const nIdx = (startNicheIdx + nOffset) % nicheKeys.length;
+      const nicheKey = nicheKeys[nIdx];
+      const niche = EXTRACTION_NICHES[nicheKey];
+      const startDistIdx = offset === 0 && nOffset === 0 ? cursor.districtIndex % stateEntry.districts.length : 0;
 
-        for (const item of auditedResults) {
-          if (addedCount >= NEEDED || nicheCount >= maxPerNiche) break;
-          const { place, website, audit, emails: scrapedEmails } = item;
-          if (!audit.isQualified || scrapedEmails.length === 0) continue;
+      for (let dIdx = startDistIdx; dIdx < stateEntry.districts.length; dIdx++) {
+        if (addedCount >= NEEDED || stateExhausted) break;
 
-          const bizName = place.displayName.text.trim();
-          const phone = place.nationalPhoneNumber || "";
-          const address = place.formattedAddress || "";
+        const district = stateEntry.districts[dIdx];
+        for (const keyword of niche.keywords.slice(0, 2)) {
+          if (addedCount >= NEEDED || stateExhausted) break;
 
-          let city = "Lagos";
-          if (query.toLowerCase().includes("abuja") || address.toLowerCase().includes("abuja")) city = "Abuja";
-          else if (query.toLowerCase().includes("port harcourt") || address.toLowerCase().includes("port harcourt")) city = "Port Harcourt";
-          else if (query.toLowerCase().includes("ibadan") || address.toLowerCase().includes("ibadan")) city = "Ibadan";
+          const query = `${keyword} in ${district}, ${stateEntry.city}, ${stateEntry.state} State, Nigeria`;
+          let queryHits = 0;
 
-          for (const rawEmail of scrapedEmails) {
-            const email = rawEmail.toLowerCase().trim();
-            const emailDomain = email.split("@")[1] || "";
-            if (existingEmails.has(email)) continue;
-            if (!isFreeEmailDomain(email) && existingDomains.has(emailDomain)) continue;
-            if (isEnterpriseOrSkipLead(bizName, email, website, "Google Places")) continue;
-
-            const mxHost = await verifyMx(email);
-            if (!mxHost) continue;
-
-            existingEmails.add(email);
-            if (!isFreeEmailDomain(email)) existingDomains.add(emailDomain);
-            addedCount++;
-            nicheCount++;
-
-            const hasWorkingSite = !audit.isBrokenOrDead;
-            const pitchTrack = classifyLeadPitchTrack({
-              email,
-              website_url: website,
-              hasWebsite: hasWorkingSite,
-              audit_reasons: audit.reasons,
+          try {
+            const placesResp = await fetch("https://places.googleapis.com/v1/places:searchText", {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-Goog-Api-Key": GOOGLE_PLACES_KEY,
+                "X-Goog-FieldMask":
+                  "places.displayName,places.formattedAddress,places.nationalPhoneNumber,places.websiteUri",
+              },
+              body: JSON.stringify({ textQuery: query }),
+              signal: AbortSignal.timeout(8000),
             });
 
-            const newLead = {
-              business_name: bizName,
-              businessName: bizName,
-              contact_name: "The Managing Director",
-              email: email,
-              phone: phone,
-              niche: niche.key,
-              industry: niche.key,
-              city: city,
-              demo_url: niche.demo_url,
-              website_url: website,
-              hasWebsite: hasWorkingSite,
-              pitch_track: pitchTrack,
-              audit_reasons: audit.reasons,
-              audit_status: audit.auditSummary,
-              status: "pending",
-              is_deliverable: true,
-              mx_verified: true,
-              mx_host: mxHost,
-              source: "Google Places + Conversion Audit + MX Verification",
-              createdAt: new Date().toISOString(),
-              updatedAt: new Date().toISOString(),
-            };
+            if (!placesResp.ok) continue;
+            const placesData = await placesResp.json();
+            const places = (placesData.places || []).filter((p) => {
+              const name = p.displayName?.text?.trim();
+              const web = p.websiteUri || "";
+              const address = p.formattedAddress || "";
+              const phone = p.nationalPhoneNumber || "";
+              return (
+                name &&
+                web &&
+                isNigerianPlace(address, phone, stateEntry.city) &&
+                !isEnterpriseOrSkipLead(name, "", web, "Google Places")
+              );
+            });
 
-            await leadsCol.updateOne({ email: email }, { $set: newLead }, { upsert: true });
-
-            console.log(
-              `  [QUALIFIED #${addedCount}] ${bizName} | ${email} | track=${pitchTrack} | gap=${audit.auditSummary}`
+            const auditedResults = await Promise.all(
+              places.map(async (place) => {
+                const website = place.websiteUri || "";
+                const { audit, emails } = await withTimeout(
+                  auditAndScrapeWebsite(website),
+                  6000,
+                  { audit: { isQualified: false, reasons: [] }, emails: [] }
+                );
+                return { place, website, audit, emails };
+              })
             );
 
-            // Safe append to CSV
-            try {
-              if (fs.existsSync(CSV_PATH)) {
-                const csvRow = `"${bizName.replace(/"/g, '""')}","The Managing Director","${email}","${niche.key}","${city}","${niche.demo_url}","pending","",""\n`;
-                fs.appendFileSync(CSV_PATH, csvRow, "utf-8");
+            for (const item of auditedResults) {
+              if (addedCount >= NEEDED) break;
+              const { place, website, audit, emails: scrapedEmails } = item;
+              if (!audit.isQualified || scrapedEmails.length === 0) continue;
+
+              const bizName = place.displayName.text.trim();
+              const phone = place.nationalPhoneNumber || "";
+              const address = place.formattedAddress || "";
+              const locResolved = detectNigerianLocation(address, stateEntry);
+
+              for (const rawEmail of scrapedEmails) {
+                const email = rawEmail.toLowerCase().trim();
+                const emailDomain = email.split("@")[1] || "";
+                if (existingEmails.has(email)) continue;
+                if (!isFreeEmailDomain(email) && existingDomains.has(emailDomain)) continue;
+                if (isEnterpriseOrSkipLead(bizName, email, website, "Google Places")) continue;
+
+                const mxHost = await verifyMx(email);
+                if (!mxHost) continue;
+
+                existingEmails.add(email);
+                if (!isFreeEmailDomain(email)) existingDomains.add(emailDomain);
+                addedCount++;
+                hitsInState++;
+                queryHits++;
+
+                const hasWorkingSite = !audit.isBrokenOrDead;
+                const pitchTrack = classifyLeadPitchTrack({
+                  email,
+                  website_url: website,
+                  hasWebsite: hasWorkingSite,
+                  audit_reasons: audit.reasons,
+                });
+
+                const newLead = {
+                  business_name: bizName,
+                  businessName: bizName,
+                  contact_name: "The Managing Director",
+                  email,
+                  phone,
+                  niche: nicheKey,
+                  industry: nicheKey,
+                  city: locResolved.city,
+                  state: locResolved.state,
+                  country: "Nigeria",
+                  address,
+                  demo_url: niche.demo_url,
+                  website_url: website,
+                  hasWebsite: hasWorkingSite,
+                  pitch_track: pitchTrack,
+                  audit_reasons: audit.reasons,
+                  audit_status: audit.auditSummary,
+                  status: "pending",
+                  is_deliverable: true,
+                  mx_verified: true,
+                  mx_host: mxHost,
+                  source: "Google Places + Conversion Audit + MX Verification",
+                  createdAt: new Date().toISOString(),
+                  updatedAt: new Date().toISOString(),
+                };
+
+                await leadsCol.updateOne({ email }, { $set: newLead }, { upsert: true });
+
+                console.log(
+                  `  [QUALIFIED #${addedCount}] ${bizName} (${locResolved.city}, ${locResolved.state}) | ${email} | track=${pitchTrack}`
+                );
+
+                try {
+                  if (fs.existsSync(CSV_PATH)) {
+                    const csvRow = `"${bizName.replace(/"/g, '""')}","The Managing Director","${email}","${nicheKey}","${locResolved.city}","${niche.demo_url}","pending","",""\n`;
+                    fs.appendFileSync(CSV_PATH, csvRow, "utf-8");
+                  }
+                } catch {
+                  // CSV safe
+                }
+
+                break; // One primary verified lead per business
               }
-            } catch {
-              // CSV safe
             }
 
-            break; // One primary verified lead per business
+            // Persist exact cursor after each query
+            cursor.stateIndex = sIdx;
+            cursor.nicheIndex = nIdx;
+            cursor.districtIndex = dIdx + 1;
+            if (cursor.districtIndex >= stateEntry.districts.length) {
+              cursor.districtIndex = 0;
+              cursor.nicheIndex = (nIdx + 1) % nicheKeys.length;
+            }
+
+            if (queryHits === 0) {
+              consecutiveZeroHitQueries++;
+            } else {
+              consecutiveZeroHitQueries = 0;
+            }
+
+            // If a state has returned 0 new leads across 6 consecutive queries, automatically move to next Nigerian state
+            if (consecutiveZeroHitQueries >= 6 && hitsInState === 0) {
+              const nextIdx = (sIdx + 1) % NIGERIAN_STATES.length;
+              const nextState = NIGERIAN_STATES[nextIdx];
+              if (!cursor.completedStates.includes(stateEntry.state)) {
+                cursor.completedStates.push(stateEntry.state);
+              }
+              cursor.stateIndex = nextIdx;
+              cursor.nicheIndex = 0;
+              cursor.districtIndex = 0;
+              console.log(`  [STATE COMPLETE] ${stateEntry.state} exhausted. Moving to ${nextState.state} State, Nigeria.`);
+              await appendDbLog(
+                stateCol,
+                `[NIGERIA STATE ROTATION] Finished ${stateEntry.state}; moving to ${nextState.state} State.`
+              );
+              stateExhausted = true;
+            }
+          } catch (err) {
+            console.warn(`Query error for "${query}":`, err.message);
           }
         }
-      } catch (err) {
-        console.warn(`Query error for "${query}":`, err.message);
       }
+    }
+
+    // If full pass over this state's districts/niches finished without hitting quota, advance to next state
+    if (!stateExhausted && addedCount < NEEDED) {
+      const nextIdx = (sIdx + 1) % NIGERIAN_STATES.length;
+      const nextState = NIGERIAN_STATES[nextIdx];
+      if (!cursor.completedStates.includes(stateEntry.state)) {
+        cursor.completedStates.push(stateEntry.state);
+      }
+      cursor.stateIndex = nextIdx;
+      cursor.nicheIndex = 0;
+      cursor.districtIndex = 0;
+      console.log(`  [STATE COMPLETE] Finished ${stateEntry.state}. Moving to ${nextState.state} State, Nigeria.`);
+      await appendDbLog(
+        stateCol,
+        `[NIGERIA STATE ROTATION] Finished ${stateEntry.state}; moving to ${nextState.state} State.`
+      );
     }
   }
 
+  await stateCol.updateOne(
+    { _id: "extraction_cursor" },
+    {
+      $set: {
+        ...cursor,
+        lastStateName: NIGERIAN_STATES[cursor.stateIndex].state,
+        lastUpdated: new Date().toISOString(),
+      },
+    },
+    { upsert: true }
+  );
+
   const finalPending = await leadsCol.countDocuments({ status: "pending", is_deliverable: true });
+  try {
+    fs.writeFileSync(
+      DAILY_STATE_PATH,
+      JSON.stringify(
+        {
+          last_run_date: new Date().toISOString().split("T")[0],
+          last_run_timestamp: new Date().toISOString(),
+          active_state: NIGERIAN_STATES[cursor.stateIndex].state,
+          extracted_count: addedCount,
+          total_queue: finalPending,
+        },
+        null,
+        2
+      ),
+      "utf-8"
+    );
+  } catch {
+    // Ignore local state file error
+  }
+
+  await appendDbLog(
+    stateCol,
+    `[AUTO 7AM COMPLETE] Harvested ${addedCount} verified Nigerian leads. Active State: ${NIGERIAN_STATES[cursor.stateIndex].state}. Queue: ${finalPending}.`
+  );
+
   console.log("\n=======================================================");
-  console.log(`HARVEST COMPLETE! Discovered & verified ${addedCount} brand new deliverable prospects.`);
+  console.log(`HARVEST COMPLETE! Discovered & verified ${addedCount} brand new Nigerian prospects.`);
+  console.log(`ACTIVE STATE CURSOR: ${NIGERIAN_STATES[cursor.stateIndex].state} (${cursor.stateIndex + 1}/${NIGERIAN_STATES.length})`);
   console.log(`TOTAL DELIVERABLE LEADS NOW READY IN QUEUE: ${finalPending}`);
   console.log("=======================================================");
 

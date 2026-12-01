@@ -1,24 +1,4 @@
 business_name,contact_name,email,niche,city,demo_url,status,sent_at,sent_by
-SoHo Silk & Linen Boutique,The Managing Director,sohosilklinen@gmail.com,Fashion and Boutique,New York,https://veltrixhub.ng/painting,sent,2026-11-24 15:39:38,william@veltrixhub.ng
-Greenpoint Artisan Roasters,The Managing Director,hello@greenpointroasters.com,Cafe and Coffee Roaster,New York,https://veltrixhub.ng/painting,invalid_domain,2026-11-24 15:40:08,kayode@veltrixhub.ng
-DUMBO Vintage Timepieces,The Managing Director,dumbovintagewatches@gmail.com,Luxury Accessories & Watches,New York,https://veltrixhub.ng/painting,sent,2026-11-24 15:39:28,william@veltrixhub.ng
-Beverly Hills Glow & Spa Studio,The Managing Director,contact@beverlyhillsglowspa.com,"Hair Salon, Spa and Beauty",Los Angeles,https://veltrixhub.ng/painting,invalid_domain,2026-11-24 15:40:10,christopher@veltrixhub.ng
-Melrose Velvet & Denim Co,The Managing Director,melrosevelvetdenim@gmail.com,Fashion and Boutique,Los Angeles,https://veltrixhub.ng/painting,sent,2026-11-24 15:39:44,kayode@veltrixhub.ng
-Venice Beach Pilates & Movement,The Managing Director,studio@venicepilatesmovement.com,Fitness and Wellness,Los Angeles,https://veltrixhub.ng/painting,invalid_domain,2026-11-24 15:39:24,kayode@veltrixhub.ng
-Wynwood Artisanal Fragrances,The Managing Director,wynwoodfragrances@gmail.com,Perfume and Cosmetics,Miami,https://veltrixhub.ng/painting,sent,2026-11-24 15:39:45,christopher@veltrixhub.ng
-Brickell Dolce Gelato & Bakery,The Managing Director,orders@brickelldolcegelato.com,Hospitality and Dining,Miami,https://veltrixhub.ng/painting,invalid_domain,2026-11-24 15:40:01,william@veltrixhub.ng
-South Congress Leather & Goods,The Managing Director,socoleathercraft@gmail.com,Handmade Goods & Leathercraft,Austin,https://veltrixhub.ng/painting,sent,2026-11-24 15:40:11,william@veltrixhub.ng
-East Austin Botanicals & Succulents,The Managing Director,plants@eastaustinbotanicals.com,"Home, Garden & Plants",Austin,https://veltrixhub.ng/painting,invalid_domain,2026-11-24 15:39:46,william@veltrixhub.ng
-West Loop Modern Furnishings,The Managing Director,westloopfurnishings@gmail.com,Home Decor & Furniture,Chicago,https://veltrixhub.ng/painting,sent,2026-11-24 15:39:36,kayode@veltrixhub.ng
-River North Grooming Club,The Managing Director,info@rivernorthgrooming.com,Barber & Men Grooming,Chicago,https://veltrixhub.ng/painting,invalid_domain,2026-11-24 15:39:37,christopher@veltrixhub.ng
-Buckhead Luxe Esthetics,The Managing Director,buckheadluxeesthetics@gmail.com,Beauty & Skincare,Atlanta,https://veltrixhub.ng/painting,sent,2026-11-24 15:39:52,kayode@veltrixhub.ng
-Inman Park Vintage Threads,The Managing Director,inmanparkthreads@gmail.com,Fashion and Boutique,Atlanta,https://veltrixhub.ng/painting,sent,2026-11-24 15:40:17,kayode@veltrixhub.ng
-Ballard Craft Ceramics & Pottery,The Managing Director,ballardceramics@gmail.com,Art & Home Decor,Seattle,https://veltrixhub.ng/painting,sent,2026-11-24 15:39:53,christopher@veltrixhub.ng
-Mission Craft Coffee & Roasters,The Managing Director,missioncraftcoffeesf@gmail.com,Cafe and Coffee Roaster,San Francisco,https://veltrixhub.ng/painting,sent,2026-11-24 15:39:26,christopher@veltrixhub.ng
-RiNo Custom Woodcrafts,The Managing Director,rinowoodcrafts@gmail.com,Custom Furniture & Home Decor,Denver,https://veltrixhub.ng/painting,sent,2026-11-24 15:39:54,william@veltrixhub.ng
-Old Town Scottsdale Fine Jewelers,The Managing Director,scottsdalejewelers@gmail.com,Jewelry & Watches,Scottsdale,https://veltrixhub.ng/painting,sent,2026-11-24 15:40:18,christopher@veltrixhub.ng
-The Gulch Leather & Custom Boots,The Managing Director,gulchbootsnashville@gmail.com,Footwear & Apparel,Nashville,https://veltrixhub.ng/painting,sent,2026-11-24 15:39:59,kayode@veltrixhub.ng
-Deep Ellum Artisan Bakery,The Managing Director,deepellumbakery@gmail.com,Artisan Bakery & Desserts,Dallas,https://veltrixhub.ng/painting,sent,2026-11-24 15:40:00,christopher@veltrixhub.ng
 Eva Best Cleaning Service,The Managing Director,you@email.com,cleaning,Lagos,https://veltrixhub.ng/cleaning,sent,2026-11-24 15:40:25,kayode@veltrixhub.ng
 Palmacedar Cleaning Services,The Managing Director,enquiries@palmacedarcleaning.com.ng,cleaning,Lagos,https://veltrixhub.ng/cleaning,sent,2026-11-24 15:40:27,christopher@veltrixhub.ng
 AIMPRO GLOBALIZED LIMITED,The Managing Director,info.aimpro234@gmail.com,cleaning,Lagos,https://veltrixhub.ng/cleaning,sent,2026-11-24 15:40:34,william@veltrixhub.ng
@@ -282,3 +262,5 @@ Amatex Clothing Empire,The Managing Director,amatexclothingempire@yahoo.com,fash
 Ikeja computervillage gadget ( The Wayne'z banner),The Managing Director,info.waynez@gmail.com,tech-gadgets,Lagos,https://veltrixhub.ng/tech-gadgets,pending,,
 Adereal Gadgets,The Managing Director,support@adereal.com,tech-gadgets,Lagos,https://veltrixhub.ng/tech-gadgets,pending,,
 "Casper Gadgets Store, Ikeja Branch",The Managing Director,info@caspergadgets.com,tech-gadgets,Lagos,https://veltrixhub.ng/tech-gadgets,pending,,
+"GIUSEPPINA PROJECTS LIMITED","The Managing Director","giuseppinaprojects@gmail.com","contractor","Lagos","https://veltrixhub.ng/contractor","pending","",""
+"Edala Homes","The Managing Director","info@edala.ng","contractor","Lagos","https://veltrixhub.ng/contractor","pending","",""

@@ -206,10 +206,170 @@ const NICHE_LABELS = {
   "personal-injury": "legal and advisory",
   electrical: "electrical and solar engineering",
   "pest-control": "pest control and fumigation",
+  "plumbing-services": "plumbing services",
   fashion: "fashion and retail",
   perfumes: "fragrance and retail",
   "tech-gadgets": "tech and gadget retail",
 };
+
+/** All 36 Nigerian States + FCT Abuja with key commercial districts for sequential state-by-state prospecting. */
+export const NIGERIAN_STATES = [
+  { state: "Lagos", city: "Lagos", districts: ["Lekki", "Ikeja", "Victoria Island", "Yaba", "Surulere", "Ajah", "Ikoyi", "Maryland"] },
+  { state: "FCT Abuja", city: "Abuja", districts: ["Wuse", "Garki", "Maitama", "Jabi", "Gwarinpa", "Asokoro", "Utako"] },
+  { state: "Rivers", city: "Port Harcourt", districts: ["GRA", "Trans Amadi", "Peter Odili", "Rumuola"] },
+  { state: "Oyo", city: "Ibadan", districts: ["Bodija", "Ring Road", "Dugbe", "Oluyole", "Akobo"] },
+  { state: "Ogun", city: "Abeokuta", districts: ["Abeokuta", "Ota", "Sagamu", "Ijebu Ode", "Mowe"] },
+  { state: "Kano", city: "Kano", districts: ["Nassarawa GRA", "Sabon Gari", "Tarauni", "Bompai"] },
+  { state: "Enugu", city: "Enugu", districts: ["Independence Layout", "New Haven", "GRA", "Ogui"] },
+  { state: "Anambra", city: "Awka", districts: ["Awka", "Onitsha", "Nnewi"] },
+  { state: "Edo", city: "Benin City", districts: ["GRA", "Sapele Road", "Ugbowo", "Ring Road"] },
+  { state: "Delta", city: "Asaba", districts: ["Asaba", "Warri", "Effurun"] },
+  { state: "Kaduna", city: "Kaduna", districts: ["Barnawa", "Ungwan Rimi", "Kakuri", "Sabon Tasha"] },
+  { state: "Kwara", city: "Ilorin", districts: ["GRA", "Tanke", "Taiwo Road", "Fate"] },
+  { state: "Osun", city: "Osogbo", districts: ["Osogbo", "Ile-Ife", "Ilesa"] },
+  { state: "Ondo", city: "Akure", districts: ["Alagbaka", "Oba Adesida", "Ijapo Estate", "Owo"] },
+  { state: "Ekiti", city: "Ado-Ekiti", districts: ["Ado-Ekiti", "Ikere"] },
+  { state: "Akwa Ibom", city: "Uyo", districts: ["Ewet Housing", "Oron Road", "Shelter Afrique", "Eket"] },
+  { state: "Cross River", city: "Calabar", districts: ["State Housing", "Marian Road", "Calabar South"] },
+  { state: "Plateau", city: "Jos", districts: ["Rayfield", "Bukuru", "Jos North", "Jos South"] },
+  { state: "Abia", city: "Aba", districts: ["Aba", "Umuahia"] },
+  { state: "Imo", city: "Owerri", districts: ["New Owerri", "World Bank", "Wetheral Road"] },
+  { state: "Benue", city: "Makurdi", districts: ["Makurdi", "Gboko"] },
+  { state: "Niger", city: "Minna", districts: ["Minna", "Suleja", "Bida"] },
+  { state: "Bauchi", city: "Bauchi", districts: ["Bauchi GRA", "Wunti"] },
+  { state: "Borno", city: "Maiduguri", districts: ["Maiduguri", "Bama Road"] },
+  { state: "Adamawa", city: "Yola", districts: ["Jimeta", "Yola Town"] },
+  { state: "Sokoto", city: "Sokoto", districts: ["Sokoto", "Gawon Nama"] },
+  { state: "Katsina", city: "Katsina", districts: ["Katsina", "Funtua"] },
+  { state: "Kogi", city: "Lokoja", districts: ["Lokoja", "Okene"] },
+  { state: "Nasarawa", city: "Lafia", districts: ["Lafia", "Keffi", "Karu"] },
+  { state: "Taraba", city: "Jalingo", districts: ["Jalingo"] },
+  { state: "Gombe", city: "Gombe", districts: ["Gombe GRA", "Tudun Wada"] },
+  { state: "Kebbi", city: "Birnin Kebbi", districts: ["Birnin Kebbi"] },
+  { state: "Jigawa", city: "Dutse", districts: ["Dutse", "Hadejia"] },
+  { state: "Yobe", city: "Damaturu", districts: ["Damaturu", "Potiskum"] },
+  { state: "Zamfara", city: "Gusau", districts: ["Gusau"] },
+  { state: "Bayelsa", city: "Yenagoa", districts: ["Yenagoa", "Kpansia"] },
+  { state: "Ebonyi", city: "Abakaliki", districts: ["Abakaliki"] },
+];
+
+export const EXTRACTION_NICHES = {
+  contractor: {
+    label: "Building Contractors",
+    keywords: ["building contractor", "construction company", "renovation contractor"],
+    demo_url: "https://veltrixhub.ng/contractor",
+  },
+  painting: {
+    label: "Painting & Finishing",
+    keywords: ["painting company", "house painters", "painting contractor"],
+    demo_url: "https://veltrixhub.ng/painting",
+  },
+  cleaning: {
+    label: "Commercial Cleaning",
+    keywords: ["cleaning company", "cleaning services", "janitorial services"],
+    demo_url: "https://veltrixhub.ng/cleaning",
+  },
+  "auto-repair": {
+    label: "Auto Repair & Diagnostics",
+    keywords: ["auto repair workshop", "car mechanic", "auto diagnosis"],
+    demo_url: "https://veltrixhub.ng/auto-repair",
+  },
+  "dental-care": {
+    label: "Dental Clinics",
+    keywords: ["dental clinic", "dentist practice", "dental hospital"],
+    demo_url: "https://veltrixhub.ng/dental-care",
+  },
+  "personal-injury": {
+    label: "Commercial Law Firms",
+    keywords: ["law firm", "legal practitioners", "barristers solicitors"],
+    demo_url: "https://veltrixhub.ng/personal-injury",
+  },
+  electrical: {
+    label: "Solar & Inverter Engineering",
+    keywords: ["solar inverter installation company", "electrical contractor", "solar energy systems"],
+    demo_url: "https://veltrixhub.ng/electrical",
+  },
+  "pest-control": {
+    label: "Pest Control & Fumigation",
+    keywords: ["pest control services", "fumigation company", "termite treatment"],
+    demo_url: "https://veltrixhub.ng/pest-control",
+  },
+  fashion: {
+    label: "Fashion & Boutiques",
+    keywords: ["fashion boutique", "female clothing store", "bespoke fashion house"],
+    demo_url: "https://veltrixhub.ng/fashion",
+  },
+  perfumes: {
+    label: "Luxury Perfumes",
+    keywords: ["perfume store", "luxury fragrance boutique", "designer scents"],
+    demo_url: "https://veltrixhub.ng/perfumes",
+  },
+  "tech-gadgets": {
+    label: "Tech & Gadgets Stores",
+    keywords: ["gadget store", "phone and laptop shop", "smartphones accessories"],
+    demo_url: "https://veltrixhub.ng/tech-gadgets",
+  },
+};
+
+export const NON_NIGERIAN_CITIES = [
+  "new york", "los angeles", "miami", "austin", "chicago",
+  "atlanta", "seattle", "san francisco", "denver", "scottsdale",
+  "nashville", "dallas", "houston", "orlando", "phoenix",
+  "london", "manchester", "toronto", "dubai",
+];
+
+const FOREIGN_ADDRESS_PATTERNS = [
+  /,\s*(usa|united states|u\.s\.a|uk|united kingdom|canada|australia)\b/i,
+  /\b(ny|ca|tx|fl|il|ga|wa|co|az|tn)\s+\d{5}\b/i,
+];
+
+/** Returns true if a city string is clearly a foreign (non-Nigerian) city. */
+export function isForeignCity(city = "") {
+  const low = String(city || "").toLowerCase().trim();
+  if (!low) return false;
+  return NON_NIGERIAN_CITIES.some((c) => low === c || low.includes(c));
+}
+
+/** Validates that a Google Places result is actually located in Nigeria. */
+export function isNigerianPlace(address = "", phone = "", city = "") {
+  const addr = String(address || "").trim();
+  const lowAddr = addr.toLowerCase();
+  const cleanPhone = String(phone || "").replace(/[\s\-()]/g, "");
+
+  if (isForeignCity(city)) return false;
+  if (FOREIGN_ADDRESS_PATTERNS.some((rx) => rx.test(addr))) return false;
+  if (NON_NIGERIAN_CITIES.some((c) => lowAddr.includes(c))) return false;
+
+  if (lowAddr.includes("nigeria")) return true;
+  if (/^(\+?234|0[789][01]|01\d|09\d)/.test(cleanPhone)) return true;
+
+  // Reject foreign phone prefixes like +1, +44, +971
+  if (/^\+(?!234)\d{1,3}/.test(cleanPhone)) return false;
+
+  // Match any Nigerian state or major city inside the formatted address
+  return NIGERIAN_STATES.some(
+    (s) => lowAddr.includes(s.city.toLowerCase()) || lowAddr.includes(s.state.toLowerCase())
+  );
+}
+
+/** Resolves the clean Nigerian city/state from a Google Places address and active target state. */
+export function detectNigerianLocation(address = "", fallbackEntry = NIGERIAN_STATES[0]) {
+  const low = String(address || "").toLowerCase();
+  for (const entry of NIGERIAN_STATES) {
+    if (low.includes(entry.city.toLowerCase()) || low.includes(entry.state.toLowerCase())) {
+      return { city: entry.city, state: entry.state };
+    }
+    for (const dist of entry.districts) {
+      if (dist.length >= 4 && low.includes(dist.toLowerCase())) {
+        return { city: entry.city, state: entry.state };
+      }
+    }
+  }
+  return {
+    city: fallbackEntry?.city || "Lagos",
+    state: fallbackEntry?.state || "Lagos",
+  };
+}
 
 /** Returns readable industry phrase for a niche slug. */
 export function getNicheDisplayLabel(niche) {

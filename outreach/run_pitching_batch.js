@@ -8,7 +8,11 @@ import {
   normalizeLead,
   generatePitchContent,
   isEnterpriseOrSkipLead,
+  NON_NIGERIAN_CITIES,
+  isForeignCity,
 } from "../api/_outreachCore.js";
+
+const NON_NG_REGEXES = NON_NIGERIAN_CITIES.map((c) => new RegExp(`^${c}$`, "i"));
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -194,11 +198,26 @@ async function runPitchingBatch() {
   const remainingQuota = TOTAL_DAILY_LIMIT - sentTodayCount;
   logLine(`Quota remaining for today's batch: ${remainingQuota} emails`);
 
-  // Query pending leads with deliverability and SME filtering guarantee
+  // Query pending Nigerian leads with deliverability and SME filtering guarantee
   const query = {
     email: { $exists: true, $nin: [null, ""] },
-    status: { $nin: ["sent", "followup_sent", "invalid_domain", "invalid_format", "skipped_enterprise", "skipped_duplicate"] },
+    status: {
+      $nin: [
+        "sent",
+        "followup_sent",
+        "replied",
+        "invalid_domain",
+        "invalid_format",
+        "skipped_enterprise",
+        "skipped_duplicate",
+        "skipped_foreign",
+        "whatsapp_ready",
+        "whatsapp_sent",
+        "New",
+      ],
+    },
     is_deliverable: { $ne: false },
+    city: { $nin: NON_NG_REGEXES },
   };
 
   const pendingLeads = await leadsCol.find(query).limit(remainingQuota).toArray();
@@ -231,7 +250,26 @@ async function runPitchingBatch() {
     const lead = normalizeLead(rawLead);
     const recipient = lead.email;
 
-    // 0. Enterprise Guard (Avoid pitching major PLCs/corporations with SME templates)
+    // 0. Foreign City Guard (Nigeria-only outreach)
+    if (isForeignCity(lead.city)) {
+      logLine(`[FOREIGN SKIPPED] ${lead.business_name} (${lead.city}): Excluded non-Nigerian lead.`);
+      if (!isDryRun) {
+        await leadsCol.updateOne(
+          { _id: rawLead._id },
+          {
+            $set: {
+              status: "skipped_foreign",
+              is_deliverable: false,
+              fail_reason: "Excluded: Non-Nigerian location",
+              verified_at: new Date().toISOString(),
+            },
+          }
+        );
+      }
+      continue;
+    }
+
+    // 0b. Enterprise Guard (Avoid pitching major PLCs/corporations with SME templates)
     if (isEnterpriseOrSkipLead(lead.business_name, recipient, lead.website_url, rawLead.source)) {
       logLine(`[ENTERPRISE SKIPPED] ${lead.business_name} <${recipient}>: Excluded from SME outreach.`);
       totalEnterpriseSkipped++;

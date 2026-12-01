@@ -10,7 +10,11 @@ import {
   generatePitchContent,
   generateFollowUpContent,
   isEnterpriseOrSkipLead,
+  NON_NIGERIAN_CITIES,
+  isForeignCity,
 } from "./_outreachCore.js";
+
+const NON_NG_REGEXES = NON_NIGERIAN_CITIES.map((c) => new RegExp(`^${c}$`, "i"));
 
 const resolveMx = promisify(dns.resolveMx);
 
@@ -160,24 +164,28 @@ async function calculateProgress(db) {
   let whatsappReady = 0;
   let followUpDue = 0;
   let lastSentLead = null;
+  let lastSentTime = 0;
   let sentToday = 0;
 
   const now = Date.now();
   const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
   const todayPrefix = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
 
-  // 1. Check MongoDB leads
+  // 1. Check MongoDB Nigerian leads
   if (db) {
     try {
-      const allLeads = await db.collection(LEADS_COLLECTION).find({}).toArray();
+      const allLeads = await db
+        .collection(LEADS_COLLECTION)
+        .find({ city: { $nin: NON_NG_REGEXES } })
+        .toArray();
 
       for (const lead of allLeads) {
         const st = (lead.status || "pending").toLowerCase();
-        if (st === "whatsapp_ready" || st === "whatsapp_sent") {
-          whatsappReady++;
+        if (st === "whatsapp_ready" || st === "whatsapp_sent" || st === "new") {
+          if (st !== "new") whatsappReady++;
           continue;
         }
-        if (st === "invalid_domain" || st === "skipped_enterprise" || st === "skipped_duplicate" || lead.is_deliverable === false) {
+        if (st === "invalid_domain" || st === "invalid_format" || st === "skipped_enterprise" || st === "skipped_duplicate" || lead.is_deliverable === false) {
           invalidDomains++;
           continue;
         }
@@ -190,17 +198,18 @@ async function calculateProgress(db) {
           }
           if (sentAt) {
             const time = new Date(sentAt).getTime();
-            if (!isNaN(time) && now - time >= SEVEN_DAYS_MS && st !== "followup_sent") {
+            if (!isNaN(time) && now - time >= SEVEN_DAYS_MS && st === "sent") {
               followUpDue++;
             }
-          }
-          if (!lastSentLead && lead.sent_at) {
-            lastSentLead = {
-              business_name: lead.business_name || lead.businessName,
-              email: lead.email,
-              sent_by: lead.sent_by,
-              sent_at: lead.sent_at,
-            };
+            if (!isNaN(time) && time > lastSentTime) {
+              lastSentTime = time;
+              lastSentLead = {
+                business_name: lead.business_name || lead.businessName,
+                email: lead.email,
+                sent_by: lead.sent_by,
+                sent_at: lead.sent_at,
+              };
+            }
           }
         } else if (st === "failed") {
           failed++;
@@ -444,7 +453,14 @@ export default async function handler(req, res) {
     });
   }
 
-  // 5. LIVE SEND / DISPATCH BATCH
+  if (mode === "daily") {
+    return res.status(400).json({
+      success: false,
+      error: "Daily prospecting belongs on /api/extract?mode=daily. Use mode=send or mode=followup for /api/dispatch.",
+    });
+  }
+
+  // 5. LIVE SEND / FOLLOW-UP DISPATCH BATCH
   // Dispatches a batch (default: 3 leads per HTTP invocation to keep response well within Vercel's 10-15s limit)
   const batchSize = Math.min(parseInt(req.body?.batchSize || req.query?.batchSize || "3", 10), 5);
   const targetNiche = req.body?.niche || null;
@@ -460,28 +476,73 @@ export default async function handler(req, res) {
       {
         $set: {
           isRunning: true,
-          statusDetail: "Engine active: selecting next pending leads for Zoho dispatch...",
+          statusDetail:
+            mode === "followup"
+              ? "Engine active: selecting sent Nigerian leads due for 7-day follow-up..."
+              : "Engine active: selecting next pending Nigerian leads for Zoho dispatch...",
           lastActivity: new Date(),
         },
       },
       { upsert: true }
     );
 
-    // Find pending deliverable SME leads with verified MX servers
-    const query = {
-      email: { $exists: true, $nin: [null, ""] },
-      status: { $nin: ["sent", "followup_sent", "invalid_domain", "invalid_format", "skipped_enterprise", "skipped_duplicate"] },
-      is_deliverable: { $ne: false },
-    };
-    if (targetNiche && targetNiche !== "all") {
-      query.$or = [{ niche: targetNiche }, { industry: targetNiche }];
-    }
+    let pendingLeads = [];
+    if (mode === "followup") {
+      const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+      const nowMs = Date.now();
+      const followQuery = {
+        email: { $exists: true, $nin: [null, ""] },
+        status: "sent",
+        is_deliverable: { $ne: false },
+        city: { $nin: NON_NG_REGEXES },
+      };
+      if (targetNiche && targetNiche !== "all") {
+        followQuery.$or = [{ niche: targetNiche }, { industry: targetNiche }];
+      }
+      const sentCandidates = await db
+        .collection(LEADS_COLLECTION)
+        .find(followQuery)
+        .sort({ sent_at: 1 })
+        .limit(200)
+        .toArray();
+      pendingLeads = sentCandidates
+        .filter((l) => {
+          if (!l.sent_at) return false;
+          const t = new Date(l.sent_at).getTime();
+          return !isNaN(t) && nowMs - t >= SEVEN_DAYS_MS;
+        })
+        .slice(0, batchSize);
+    } else {
+      // Find pending deliverable Nigerian SME leads with verified MX servers
+      const query = {
+        email: { $exists: true, $nin: [null, ""] },
+        status: {
+          $nin: [
+            "sent",
+            "followup_sent",
+            "replied",
+            "invalid_domain",
+            "invalid_format",
+            "skipped_enterprise",
+            "skipped_duplicate",
+            "whatsapp_ready",
+            "whatsapp_sent",
+            "New",
+          ],
+        },
+        is_deliverable: { $ne: false },
+        city: { $nin: NON_NG_REGEXES },
+      };
+      if (targetNiche && targetNiche !== "all") {
+        query.$or = [{ niche: targetNiche }, { industry: targetNiche }];
+      }
 
-    const pendingLeads = await db
-      .collection(LEADS_COLLECTION)
-      .find(query)
-      .limit(batchSize)
-      .toArray();
+      pendingLeads = await db
+        .collection(LEADS_COLLECTION)
+        .find(query)
+        .limit(batchSize)
+        .toArray();
+    }
 
     if (pendingLeads.length === 0) {
       await db.collection(STATE_COLLECTION).updateOne(
@@ -544,6 +605,22 @@ export default async function handler(req, res) {
       const lead = pendingLeads[i];
       const normLead = normalizeLead(lead);
       const recipient = normLead.email;
+
+      if (isForeignCity(normLead.city)) {
+        await appendLog(db, `[FOREIGN SKIPPED] Excluded non-Nigerian lead ${normLead.business_name} (${normLead.city}).`);
+        await db.collection(LEADS_COLLECTION).updateOne(
+          { _id: lead._id },
+          {
+            $set: {
+              status: "skipped_foreign",
+              is_deliverable: false,
+              fail_reason: "Excluded: Non-Nigerian location",
+              verified_at: new Date().toISOString(),
+            },
+          }
+        );
+        continue;
+      }
 
       if (isEnterpriseOrSkipLead(normLead.business_name, recipient, normLead.website_url, lead.source)) {
         await appendLog(db, `[ENTERPRISE SKIPPED] Excluded ${normLead.business_name} <${recipient}> from SME outreach.`);
@@ -673,7 +750,8 @@ export default async function handler(req, res) {
     }
 
     const updatedProgress = await calculateProgress(db);
-    const hasMore = updatedProgress.pending > 0 && updatedProgress.sentToday < TOTAL_DAILY_LIMIT;
+    const remainingTarget = mode === "followup" ? updatedProgress.followUpDue : updatedProgress.pending;
+    const hasMore = remainingTarget > 0 && updatedProgress.sentToday < TOTAL_DAILY_LIMIT;
 
     await db.collection(STATE_COLLECTION).updateOne(
       { _id: "current_state" },

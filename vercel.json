@@ -1,11 +1,11 @@
 {
   "crons": [
     {
-      "path": "/api/dispatch?mode=send",
+      "path": "/api/extract?mode=daily&count=8",
       "schedule": "0 6 * * *"
     },
     {
-      "path": "/api/dispatch?mode=send",
+      "path": "/api/dispatch?mode=send&batchSize=5",
       "schedule": "0 13 * * *"
     }
   ],
