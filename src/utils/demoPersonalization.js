@@ -180,9 +180,12 @@ export function personalizeClientText(rawText, client, options = {}) {
     `${businessName} is a trusted${city ? ` ${city}` : " Nigerian"}`
   );
   text = text.replace(
-    /Why Drivers Choose Veltrix Hub Auto/gi,
-    inHeaderNav && businessName.length > 16 ? "Why Choose Us" : `Why Drivers Choose ${businessName}`
+    /Sample healthcare website template created by Veltrix Hub\.?/gi,
+    `Official dental & patient portal tailored for ${businessName}${city ? ` (${city})` : ""}.`
   );
+  text = text.replace(/About Veltrix Hub Construction/gi, `About ${businessName}`);
+  text = text.replace(/Why Homeowners Choose Veltrix Hub Construction/gi, `Why Homeowners Choose ${businessName}`);
+  text = text.replace(/Why Drivers Choose Veltrix Hub Auto/gi, inHeaderNav && businessName.length > 16 ? "Why Choose Us" : `Why Drivers Choose ${businessName}`);
   text = text.replace(
     /Why Veltrix Hub/gi,
     inHeaderNav ? getCompactWhyLabel(businessName) : `Why ${businessName}`
@@ -192,6 +195,8 @@ export function personalizeClientText(rawText, client, options = {}) {
   text = text.replace(/ProFlow Plumbing Services|ProFlow Plumbing|ProFlow/gi, businessName);
   text = text.replace(/Atelier Veltrix/gi, businessName);
   text = text.replace(/AuraScents Parfumerie|AuraScents/gi, businessName);
+  text = text.replace(/apex\s+dental\s+care/gi, businessName);
+  text = text.replace(/\bVELTRIX\s*TECH\b|\bveltrixtech\b/gi, businessName);
   text = text.replace(/MobileX/gi, businessName);
 
   text = text.replace(COMPOUND_BRAND_RE, businessName);

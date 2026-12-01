@@ -26,39 +26,67 @@ function fitHeaderElements(rootEl, client) {
     "header .logo-text",
     "header .pf-logo-text",
     "header .brand-text",
+    "header .brand-name",
+    "header .brand__name",
   ];
 
-  // Collapse split TowingCompany brand wordmark (<strong>VELTRIX</strong><span>TECH</span>) inside header/footer
+  // Collapse split TowingCompany (.brand-text: <strong>VELTRIX</strong><span>TECH</span>)
   rootEl.querySelectorAll(".brand-text").forEach((brandEl) => {
     if (isInsidePreservedBanner(brandEl)) return;
+    if (brandEl.dataset.clientBrandApplied === client.businessName) return;
     const strongEl = brandEl.querySelector("strong");
     const siblingSpan = brandEl.querySelector("span");
     if (strongEl && siblingSpan && /tech/i.test(siblingSpan.textContent || "")) {
       strongEl.textContent = client.businessName.toUpperCase();
       siblingSpan.textContent = "";
+      siblingSpan.style.display = "none";
+      brandEl.dataset.clientBrandApplied = client.businessName;
     }
   });
 
-  if (!logoStyle) return;
+  // Collapse split Contractor (.brand-name: veltrix<span>tech</span>) & DentalCare (apex<span> dental care</span>)
+  // Mutate text nodes & hide suffix span without destroying React child nodes
+  rootEl.querySelectorAll(".brand-name").forEach((brandEl) => {
+    if (isInsidePreservedBanner(brandEl)) return;
+    if (brandEl.dataset.clientBrandApplied === client.businessName) return;
+    const rawCombined = (brandEl.textContent || "").trim().toLowerCase();
+    if (rawCombined.includes("veltrixtech") || rawCombined.includes("apex dental care")) {
+      for (const child of brandEl.childNodes) {
+        if (child.nodeType === Node.TEXT_NODE && child.nodeValue.trim()) {
+          child.nodeValue = client.businessName;
+        } else if (child.nodeType === Node.ELEMENT_NODE) {
+          child.textContent = "";
+          child.style.display = "none";
+        }
+      }
+      brandEl.dataset.clientBrandApplied = client.businessName;
+    }
+  });
 
-  for (const sel of headerSelectors) {
-    rootEl.querySelectorAll(sel).forEach((el) => {
-      if (isInsidePreservedBanner(el)) return;
-      Object.assign(el.style, logoStyle);
-      el.setAttribute("title", client.businessName);
+  if (logoStyle) {
+    for (const sel of headerSelectors) {
+      rootEl.querySelectorAll(sel).forEach((el) => {
+        if (isInsidePreservedBanner(el)) return;
+        Object.assign(el.style, logoStyle);
+        el.setAttribute("title", client.businessName);
+      });
+    }
+
+    // Prevent nav links & CTA buttons inside desktop headers from wrapping onto two lines
+    rootEl
+      .querySelectorAll(
+        "header nav a, header nav button, header .nav-link, header .nav-links a, header .primary-nav a, header .nav-actions a, header .nav-cta, header .pf-nav a, header .pf-cta"
+      )
+      .forEach((el) => {
+        if (isInsidePreservedBanner(el)) return;
+        el.style.whiteSpace = "nowrap";
+      });
+
+    rootEl.querySelectorAll("header nav, header .nav-links, header .primary-nav").forEach((navEl) => {
+      if (isInsidePreservedBanner(navEl)) return;
+      navEl.style.gap = "clamp(0.75rem, 1.25vw, 1.35rem)";
     });
   }
-
-  // Prevent nav links & CTA buttons inside desktop headers from wrapping onto two lines
-  rootEl.querySelectorAll("header nav a, header nav button, header .nav-link, header .nav-actions a, header .pf-nav a, header .pf-cta").forEach((el) => {
-    if (isInsidePreservedBanner(el)) return;
-    el.style.whiteSpace = "nowrap";
-  });
-
-  rootEl.querySelectorAll("header nav, header .nav-links").forEach((navEl) => {
-    if (isInsidePreservedBanner(navEl)) return;
-    navEl.style.gap = "clamp(0.75rem, 1.25vw, 1.35rem)";
-  });
 }
 
 function applyPersonalizationToSubtree(rootEl, client) {
