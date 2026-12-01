@@ -9,9 +9,11 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTechGadgets } from "../context/TechGadgetsContext";
+import { useDemoClient } from "../../../utils/demoPersonalization";
 
 export default function Navbar() {
   const location = useLocation();
+  const client = useDemoClient();
   const { totalCartCount, setIsCartOpen } = useTechGadgets();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSearchActive, setIsSearchActive] = useState(false);
@@ -51,13 +53,26 @@ export default function Navbar() {
             <Smartphone size={20} className="stroke-[2.2]" />
           </div>
           <div className="flex flex-col">
-            <div className="flex items-center text-2xl font-black tracking-tight text-gray-900 leading-none">
-              <span>Mobile</span>
-              <span className="text-[#FF6B00]">X</span>
-            </div>
-            <span className="text-[7.5px] font-bold text-gray-400 tracking-[0.16em] uppercase mt-0.5 leading-none">
-              YOUR WORLD, CONNECTED
-            </span>
+            {client.isPersonalized ? (
+              <>
+                <div className="flex items-center text-lg sm:text-xl font-black tracking-tight text-gray-900 leading-none truncate max-w-[200px] sm:max-w-[260px]">
+                  <span>{client.businessName}</span>
+                </div>
+                <span className="text-[7.5px] font-bold text-gray-400 tracking-[0.14em] uppercase mt-0.5 leading-none">
+                  {client.city ? `${client.city.toUpperCase()} TECH STORE` : "YOUR WORLD, CONNECTED"}
+                </span>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center text-2xl font-black tracking-tight text-gray-900 leading-none">
+                  <span>Mobile</span>
+                  <span className="text-[#FF6B00]">X</span>
+                </div>
+                <span className="text-[7.5px] font-bold text-gray-400 tracking-[0.16em] uppercase mt-0.5 leading-none">
+                  YOUR WORLD, CONNECTED
+                </span>
+              </>
+            )}
           </div>
         </Link>
 

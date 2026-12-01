@@ -1,9 +1,15 @@
+import { useDemoClient } from "../../../utils/demoPersonalization";
+
 export default function PerfumeLogo({
   variant = "dark", // "dark" (for light backgrounds) | "light" (for deep plum backgrounds)
   size = "md", // "sm" | "md" | "lg"
   showSubtitle = true,
 }) {
+  const client = useDemoClient();
   const isLight = variant === "light";
+  const words = client.isPersonalized ? client.businessName.split(/\s+/).filter(Boolean) : [];
+  const firstPart = words.length > 1 ? words.slice(0, -1).join(" ") : client.businessName || "Aura";
+  const secondPart = words.length > 1 ? words[words.length - 1] : "";
 
   // Sizing tokens
   const emblemSizes = {
@@ -69,20 +75,39 @@ export default function PerfumeLogo({
 
       {/* Haute Parfumerie Brand Wordmark */}
       <div className="flex flex-col">
-        <span
-          className={`font-serif font-black ${titleSizes[size]} tracking-[0.05em] leading-none transition-colors ${
-            isLight ? "text-[#FFF5F3]" : "text-[#231819]"
-          }`}
-        >
-          Aura
+        {client.isPersonalized ? (
           <span
-            className={`font-serif italic font-normal ml-0.5 ${
-              isLight ? "text-[#ECA5AC]" : "text-[#9C5B66]"
+            className={`font-serif font-black ${titleSizes[size]} tracking-[0.03em] leading-none transition-colors ${
+              isLight ? "text-[#FFF5F3]" : "text-[#231819]"
             }`}
           >
-            Scents
+            {firstPart}
+            {secondPart ? (
+              <span
+                className={`font-serif italic font-normal ml-1 ${
+                  isLight ? "text-[#ECA5AC]" : "text-[#9C5B66]"
+                }`}
+              >
+                {secondPart}
+              </span>
+            ) : null}
           </span>
-        </span>
+        ) : (
+          <span
+            className={`font-serif font-black ${titleSizes[size]} tracking-[0.05em] leading-none transition-colors ${
+              isLight ? "text-[#FFF5F3]" : "text-[#231819]"
+            }`}
+          >
+            Aura
+            <span
+              className={`font-serif italic font-normal ml-0.5 ${
+                isLight ? "text-[#ECA5AC]" : "text-[#9C5B66]"
+              }`}
+            >
+              Scents
+            </span>
+          </span>
+        )}
 
         {showSubtitle && (
           <span

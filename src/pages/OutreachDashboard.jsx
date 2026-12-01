@@ -2828,8 +2828,8 @@ export default function OutreachDashboard() {
                   <tbody className="divide-y divide-slate-800/60">
                     {pipelineLeads.map((deal) => {
                       const waPhone = formatNigerianWhatsApp(deal.whatsapp_digits || deal.whatsapp_number || deal.phone);
-                      const waDirectUrl = waPhone
-                        ? `https://wa.me/${waPhone}?text=${encodeURIComponent(
+                      const waDirectUrl = waPhone?.waDigits
+                        ? `https://wa.me/${waPhone.waDigits}?text=${encodeURIComponent(
                             `Hello ${deal.business_name}, following up on your ${getPersonalizedDemoUrl(deal)} preview website. Ready to get this live for your ${deal.city || ""} team whenever you are!`
                           )}`
                         : "";
@@ -2968,11 +2968,11 @@ export default function OutreachDashboard() {
 
                 {activeObjection && (() => {
                   const formattedReply = formatObjectionReply(activeObjection.reply, activePlaybookLead);
-                  const playbookWaDigits = formatNigerianWhatsApp(
+                  const playbookWaInfo = formatNigerianWhatsApp(
                     activePlaybookLead.whatsapp_digits || activePlaybookLead.whatsapp_number || activePlaybookLead.phone
                   );
-                  const playbookWaUrl = playbookWaDigits
-                    ? `https://wa.me/${playbookWaDigits}?text=${encodeURIComponent(formattedReply)}`
+                  const playbookWaUrl = playbookWaInfo?.waDigits
+                    ? `https://wa.me/${playbookWaInfo.waDigits}?text=${encodeURIComponent(formattedReply)}`
                     : "";
                   return (
                     <div className="lg:col-span-2 bg-slate-950/70 border border-slate-800 rounded-xl p-5 flex flex-col justify-between space-y-4">

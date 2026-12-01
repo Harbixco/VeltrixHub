@@ -2,9 +2,13 @@ import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FaWhatsapp } from "react-icons/fa";
 import { Sparkles, X, ChevronUp, ArrowRight } from "lucide-react";
+import { useDemoClient } from "../../../utils/demoPersonalization";
 
 export default function VeltrixFloatingCTA() {
+  const client = useDemoClient();
   const [isMinimized, setIsMinimized] = useState(false);
+
+  if (client.isPersonalized) return null;
 
   const whatsappMessage = encodeURIComponent(
     "Hello Veltrix Hub! 👋 I am browsing your Atelier luxury clothing demo store and want a high-converting e-commerce store built for my fashion / clothing brand in 3–5 days. Let's discuss pricing and launch!"

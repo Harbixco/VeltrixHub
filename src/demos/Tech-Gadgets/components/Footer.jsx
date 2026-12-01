@@ -2,8 +2,10 @@ import { Link } from "react-router-dom";
 import { Smartphone, MapPin, Phone, Mail, Lock, ShieldCheck } from "lucide-react";
 import { FaFacebookF, FaInstagram, FaYoutube, FaWhatsapp } from "react-icons/fa";
 import { FaXTwitter } from "react-icons/fa6";
+import { useDemoClient } from "../../../utils/demoPersonalization";
 
 export default function Footer() {
+  const client = useDemoClient();
   return (
     <footer id="footer" className="bg-[#0a0c10] text-gray-400 pt-14 pb-8 text-left select-none text-xs">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -16,13 +18,26 @@ export default function Footer() {
                 <Smartphone size={17} />
               </div>
               <div className="flex flex-col">
-                <div className="flex items-center text-2xl font-black tracking-tight text-white leading-none">
-                  <span>Mobile</span>
-                  <span className="text-[#FF6B00]">X</span>
-                </div>
-                <span className="text-[7px] font-bold text-gray-400 tracking-[0.18em] uppercase mt-0.5 leading-none">
-                  YOUR WORLD, CONNECTED
-                </span>
+                {client.isPersonalized ? (
+                  <>
+                    <div className="flex items-center text-lg sm:text-xl font-black tracking-tight text-white leading-none">
+                      <span>{client.businessName}</span>
+                    </div>
+                    <span className="text-[7px] font-bold text-gray-400 tracking-[0.16em] uppercase mt-0.5 leading-none">
+                      {client.city ? `${client.city.toUpperCase()} • TRUSTED TECH` : "YOUR WORLD, CONNECTED"}
+                    </span>
+                  </>
+                ) : (
+                  <>
+                    <div className="flex items-center text-2xl font-black tracking-tight text-white leading-none">
+                      <span>Mobile</span>
+                      <span className="text-[#FF6B00]">X</span>
+                    </div>
+                    <span className="text-[7px] font-bold text-gray-400 tracking-[0.18em] uppercase mt-0.5 leading-none">
+                      YOUR WORLD, CONNECTED
+                    </span>
+                  </>
+                )}
               </div>
             </Link>
 

@@ -629,7 +629,7 @@ export function classifyLeadPitchTrack(rawLead) {
   return "no_website";
 }
 
-/** Builds a personalized live demo URL carrying the prospect's business name and city. */
+/** Builds a personalized live demo URL carrying the prospect's business name, city, phone, and email. */
 export function getPersonalizedDemoUrl(rawLead = {}) {
   const lead = rawLead && rawLead.business_name ? rawLead : normalizeLead(rawLead);
   const baseUrl =
@@ -644,6 +644,16 @@ export function getPersonalizedDemoUrl(rawLead = {}) {
     }
     if (lead.city) {
       u.searchParams.set("city", lead.city);
+    }
+    const rawWa = formatNigerianWhatsApp(lead.whatsapp_digits || lead.whatsapp_number || lead.phone || "");
+    if (rawWa?.waDigits) {
+      u.searchParams.set("phone", `+${rawWa.waDigits}`);
+    } else if (lead.phone && String(lead.phone).trim()) {
+      u.searchParams.set("phone", String(lead.phone).trim());
+    }
+    const cleanedEmail = cleanEmail(lead.email || "");
+    if (cleanedEmail) {
+      u.searchParams.set("email", cleanedEmail);
     }
     return u.toString();
   } catch {

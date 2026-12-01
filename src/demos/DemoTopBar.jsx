@@ -103,6 +103,7 @@ export default function DemoTopBar({ demoName = 'Client Template Demo' }) {
 
   return (
     <aside 
+      data-veltrix-preview-banner="true"
       className="sticky top-0 left-0 right-0 z-[999999] bg-[#050f2c] text-white border-b border-cyan-900/60 px-3 sm:px-6 py-2.5 shadow-lg backdrop-blur-md bg-opacity-95"
       role="banner"
       aria-label="Demo template banner"

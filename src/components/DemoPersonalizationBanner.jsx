@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { FaWhatsapp } from "react-icons/fa";
+import { useDemoClient } from "../utils/demoPersonalization";
 
 const ECOMMERCE_DEMO_PREFIXES = [
   "/fashion",
@@ -28,9 +29,9 @@ const ECOMMERCE_DEMO_PREFIXES = [
  */
 export default function DemoPersonalizationBanner() {
   const location = useLocation();
-  const params = new URLSearchParams(location.search);
-  const customBiz = (params.get("biz") || "").trim();
-  const customCity = (params.get("city") || "").trim();
+  const client = useDemoClient();
+  const customBiz = client.businessName;
+  const customCity = client.city;
 
   const lowPath = location.pathname.toLowerCase();
   const isEcommerceDemo = ECOMMERCE_DEMO_PREFIXES.some(
@@ -51,6 +52,7 @@ export default function DemoPersonalizationBanner() {
 
   return (
     <aside
+      data-veltrix-preview-banner="true"
       className="sticky top-0 left-0 right-0 z-[999999] bg-[#050f2c] text-white border-b border-cyan-900/60 px-3 sm:px-6 py-2.5 shadow-lg"
       role="banner"
       aria-label="Personalized Storefront Preview Banner"

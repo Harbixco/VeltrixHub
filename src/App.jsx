@@ -31,6 +31,7 @@ import TechGadgetsPage, {
 import FloatingWhatsApp from "./components/FloatingWhatsApp";
 import AIChatWidget from "./components/AIChatWidget";
 import DemoPersonalizationBanner from "./components/DemoPersonalizationBanner";
+import DemoClientHydrator from "./components/DemoClientHydrator";
 
 // ─── 15 Industry Client Demo Templates ─────────────────────────────
 import PlumbingServices from "./demos/plumbing-services/PlumbingServices";
@@ -234,7 +235,13 @@ function AppLayout() {
       {!hideChrome && <Navbar />}
       {isDemo && <DemoPersonalizationBanner />}
       <main className="flex-1">
-        <AnimatedRoutes />
+        {isDemo ? (
+          <DemoClientHydrator>
+            <AnimatedRoutes />
+          </DemoClientHydrator>
+        ) : (
+          <AnimatedRoutes />
+        )}
       </main>
       {!hideChrome && <Footer />}
       {!hideChrome && <FloatingWhatsApp />}

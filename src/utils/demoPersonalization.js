@@ -1,0 +1,195 @@
+import { useMemo } from "react";
+import { useLocation } from "react-router-dom";
+
+const SESSION_KEY = "veltrix_demo_client_v1";
+
+function toWaDigits(phone) {
+  let digits = String(phone || "").replace(/[^\d]/g, "");
+  if (!digits) return "";
+  if (digits.startsWith("00")) digits = digits.slice(2);
+  if (digits.startsWith("0") && digits.length === 11) {
+    digits = `234${digits.slice(1)}`;
+  }
+  if (/^[789][01]\d{8}$/.test(digits)) {
+    digits = `234${digits}`;
+  }
+  if (digits.length >= 10 && digits.length <= 15) {
+    return digits;
+  }
+  return "";
+}
+
+function formatDisplayPhone(rawPhone, waDigits) {
+  if (waDigits && waDigits.startsWith("234") && waDigits.length === 13) {
+    return `+234 ${waDigits.slice(3, 6)} ${waDigits.slice(6, 9)} ${waDigits.slice(9, 13)}`;
+  }
+  return String(rawPhone || "").trim();
+}
+
+function buildBusinessSlug(businessName) {
+  const slug = String(businessName || "")
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/[^a-z0-9]+/g, "")
+    .slice(0, 24);
+  return slug || "business";
+}
+
+/**
+ * Resolves the active personalized client profile from URL parameters (?biz=&city=&phone=&email=)
+ * with sessionStorage fallback for multi-route e-commerce sub-pages (e.g. /tech-gadgets/products).
+ */
+export function getDemoClientConfig(pathname = "", search = "") {
+  const params = new URLSearchParams(search || "");
+  let biz = (params.get("biz") || "").trim();
+  let city = (params.get("city") || "").trim();
+  let phone = (params.get("phone") || "").trim();
+  let email = (params.get("email") || "").trim();
+
+  const lowPath = String(pathname || "").toLowerCase();
+  const isTechSubRoute =
+    lowPath.startsWith("/tech-gadgets/") ||
+    lowPath.startsWith("/demos/tech-gadgets/");
+
+  if (typeof window !== "undefined" && window.sessionStorage) {
+    try {
+      if (biz) {
+        window.sessionStorage.setItem(
+          SESSION_KEY,
+          JSON.stringify({ biz, city, phone, email, pathPrefix: lowPath.split("/")[1] || "" })
+        );
+      } else if (isTechSubRoute) {
+        const cached = JSON.parse(window.sessionStorage.getItem(SESSION_KEY) || "null");
+        if (cached && cached.biz) {
+          biz = cached.biz;
+          city = cached.city || "";
+          phone = cached.phone || "";
+          email = cached.email || "";
+        }
+      } else if (!lowPath.includes("tech-gadgets")) {
+        window.sessionStorage.removeItem(SESSION_KEY);
+      }
+    } catch {
+      // Ignore storage access errors in private browsing
+    }
+  }
+
+  if (!biz) {
+    return {
+      isPersonalized: false,
+      businessName: "",
+      city: "",
+      waDigits: "",
+      displayPhone: "",
+      displayEmail: "",
+      domain: "",
+      locationLabel: "",
+    };
+  }
+
+  const slug = buildBusinessSlug(biz);
+  const waDigits = toWaDigits(phone);
+  const displayPhone = formatDisplayPhone(phone, waDigits) || `+234 (${biz.slice(0, 14)} Line)`;
+  const displayEmail = email || `info@${slug}.ng`;
+  const domain = `${slug}.ng`;
+  const locationLabel = city ? `${city} & Surrounding Areas` : "Across Nigeria";
+
+  return {
+    isPersonalized: true,
+    businessName: biz,
+    city,
+    waDigits,
+    displayPhone,
+    displayEmail,
+    domain,
+    locationLabel,
+  };
+}
+
+/** React hook returning the active personalized client profile for the current demo route. */
+export function useDemoClient() {
+  const location = useLocation();
+  return useMemo(
+    () => getDemoClientConfig(location.pathname, location.search),
+    [location.pathname, location.search]
+  );
+}
+
+const COMPOUND_BRAND_RE =
+  /Veltrix\s+Hub\s+(?:Precision\s+Auto\s+Care(?:\s+demo)?|Auto\s+Repair|Auto\s+Care|Auto|Cleaning\s+Services|Cleaning|General\s+Contractor\s*&\s*Construction|Construction|Dental|Electrical\s+Contractors|Electrical|Flooring\s*&\s*Refinishing|Flooring\s+Specialists|Flooring\s+Project|Flooring|Landscaping\s*&\s*Grounds\s+Care|Landscaping\s*&\s*Outdoor\s+Living|Landscaping\s+Project|Landscaping|Locksmith\s*&\s*Security\s+Services|Master\s+Locksmiths|Locksmith\s+Project|Locksmith|Painting\s+Contractors|Painting|Personal\s+Injury\s+Counsel|Pest\s+Control\s*&\s*Extermination|Defense|Protocol|Pressure\s+Washing\s*&\s*Exterior\s+Cleaning|Pressure|Towing\s*&\s*Roadside\s+Assistance|Towing|Professional\s+Tree\s+Removal\s*&\s*Care|Tree\s+Care|Demo\s+Template|Demo|Main\s+Platform|Main\s+Site|Dispatch|WhatsApp)/gi;
+
+/**
+ * Replaces hardcoded demo agency placeholders in text nodes with the prospect's real details.
+ * Ordered longest-first so niche nouns do not double up with client business names.
+ */
+export function personalizeClientText(rawText, client) {
+  if (!rawText || !client?.isPersonalized) return rawText;
+  let text = String(rawText);
+  const { businessName, city, displayEmail, displayPhone, domain } = client;
+
+  text = text.replace(/info@veltrixhub\.ng(?:\s+Hubhq\.com)?/gi, displayEmail);
+  text = text.replace(
+    /Concept website only\s*[—–-]\s*Veltrix Hub is not an operating[^.]*\./gi,
+    `Official digital preview tailored for ${businessName}${city ? ` (${city})` : ""}.`
+  );
+  text = text.replace(/Demo site engineered by Veltrix Hub\.?/gi, `Prepared for ${businessName}.`);
+  text = text.replace(
+    /Veltrix Hub is an elite American/gi,
+    `${businessName} is a trusted${city ? ` ${city}` : " Nigerian"}`
+  );
+  text = text.replace(/Why Drivers Choose Veltrix Hub Auto/gi, `Why Drivers Choose ${businessName}`);
+  text = text.replace(/Why Veltrix Hub/gi, `Why ${businessName}`);
+  text = text.replace(/Veltrix Hub creates professional websites[^.]*\./gi, `${businessName} delivers reliable service across ${city || "Nigeria"}.`);
+
+  text = text.replace(/ProFlow Plumbing Services|ProFlow Plumbing|ProFlow/gi, businessName);
+  text = text.replace(/Atelier Veltrix/gi, businessName);
+  text = text.replace(/AuraScents Parfumerie|AuraScents/gi, businessName);
+  text = text.replace(/MobileX/gi, businessName);
+
+  text = text.replace(COMPOUND_BRAND_RE, businessName);
+  text = text.replace(/\bVELTRIX HUB\b/g, businessName.toUpperCase());
+  text = text.replace(/\bVeltrix Hub\b/gi, businessName);
+  text = text.replace(/veltrixhub\.ng/gi, domain);
+
+  text = text.replace(
+    /\+?234\s*\(?0?\)?\s*808\s*(?:709\s*8270|662\s*4539)|\+2348087098270/g,
+    displayPhone
+  );
+
+  if (city) {
+    text = text.replace(
+      /Metro Area & Surrounding Communities|Metro Area & Surrounding Cities|Greater Metro Area|Downtown Metropolitan District|Metro District, Suite 100|Plot 12 Victoria Island|Plot 14 Admirality Way, Lekki Phase 1|Computer Village, 12 Otigba St, Ikeja, Lagos/gi,
+      `${city} & Surrounding Areas`
+    );
+  }
+
+  return text;
+}
+
+/**
+ * Rewrites interactive href/aria/placeholder/title attributes inside the demo template
+ * so WhatsApp, tel:, and mailto: CTAs route directly to the client's details.
+ */
+export function personalizeClientAttribute(attrName, rawValue, client) {
+  if (!rawValue || !client?.isPersonalized) return rawValue;
+  const val = String(rawValue);
+
+  if (attrName === "href") {
+    if (/wa\.me\/2348087098270/i.test(val)) {
+      const targetDigits = client.waDigits || "2348087098270";
+      const inquiryMsg = encodeURIComponent(
+        `Hello ${client.businessName}, I would like to inquire about your services.`
+      );
+      return `https://wa.me/${targetDigits}?text=${inquiryMsg}`;
+    }
+    if (/^tel:\+?2348087098270/i.test(val) && client.waDigits) {
+      return `tel:+${client.waDigits}`;
+    }
+    if (/^mailto:info@veltrixhub\.ng/i.test(val)) {
+      return `mailto:${client.displayEmail}`;
+    }
+    return val;
+  }
+
+  return personalizeClientText(val, client);
+}
