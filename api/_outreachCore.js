@@ -727,9 +727,9 @@ export function generatePitchContent(rawLead, sender = { name: "Kayode | Veltrix
 
   if (pitchTrack === "outdated_website") {
     const subjects = [
-      `Quick preview prepared for ${businessName}'s website & WhatsApp leads`,
-      `Turning mobile visitors on ${businessName}'s site into WhatsApp inquiries`,
-      `Custom mobile upgrade concept for ${businessName} (${city})`,
+      `We configured a live website upgrade for ${businessName} (${city})`,
+      `Your updated website preview is ready for ${businessName}`,
+      `Pre-configured mobile website concept for ${businessName} (${city})`,
     ];
     const subject = subjects[(recipientEmail.length + businessName.length) % subjects.length];
     const observation = buildAuditObservation(lead, nicheLabel, city);
@@ -740,16 +740,16 @@ I came across ${businessName} while researching established ${nicheLabel} provid
 
 ${observation}
 
-I went ahead and prepared an interactive sample layout personalized for ${businessName} so you can compare it directly against your current setup:
-Personalized Preview: ${demoUrl}
+I went ahead and configured a live website preview with ${businessName}'s name, ${city} service area, and contact details so you can test it directly against your current site:
+Your Configured Website: ${demoUrl}
 
-What upgrading to this structure brings to ${businessName}:
-1. 1-Click WhatsApp Conversion: Mobile visitors tap once to send quote requests straight to your WhatsApp.
-2. Fast Nigerian Mobile Speed: Built cleanly for MTN, Airtel, and Glo networks so ready buyers do not bounce.
-3. Zero-Risk Preview Before You Pay: Reply with your logo or Instagram handle and we will customize this draft with your real details within 24 hours so you inspect it live before making any payment.
-4. 3 to 5 Day Launch: To keep each design distinct, we only partner with 2 to 3 ${nicheLabel} firms per commercial area in ${city}.
+What upgrading to this pre-configured layout brings to ${businessName}:
+1. Ready to Inspect Now: Your business name, location, and direct WhatsApp links are already set up inside the preview.
+2. 1-Click WhatsApp Conversion: Mobile visitors tap once to send quote requests straight to your phone.
+3. Fast Nigerian Mobile Speed: Engineered cleanly for MTN, Airtel, and Glo networks so ready buyers do not bounce.
+4. Zero-Risk Before Paying: Reply with your logo or real photos and we will plug them into this live draft within 24 hours so you approve everything before making any payment. We only onboard 2 to 3 ${nicheLabel} firms per district in ${city}.
 
-Would you like us to customize the live draft with ${businessName}'s photos and services for you to review this week?
+Would you like us to swap in ${businessName}'s photos and services so you can take this live this week?
 
 Best regards,
 
@@ -767,18 +767,18 @@ Email: info@veltrixhub.ng
   <p>${greeting}</p>
   <p>I came across <strong>${businessName}</strong> while researching established ${nicheLabel} providers in ${city}.</p>
   <p>${observation}</p>
-  <p>I went ahead and prepared an interactive preview tailored with <strong>${businessName}</strong>'s name so you can compare it right alongside your current site:</p>
+  <p>I went ahead and <strong>already configured a live website preview with ${businessName}'s name, ${city} location, and contact details</strong> so you can test how it performs right alongside your current site:</p>
   <p style="margin: 24px 0;">
-    <a href="${trackedDemoUrl}" style="display: inline-block; background-color: #050f2c; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">View ${businessName} Preview &rarr;</a>
+    <a href="${trackedDemoUrl}" style="display: inline-block; background-color: #050f2c; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">Open ${businessName}'s Configured Site &rarr;</a>
   </p>
   <p><strong>What this upgrade brings to ${businessName}:</strong></p>
   <ul style="padding-left: 20px;">
+    <li><strong>Already Configured for You:</strong> Your brand name, service area, and direct WhatsApp routing are loaded in the preview so you can test it immediately.</li>
     <li><strong>1-Click WhatsApp Conversion:</strong> Mobile visitors tap once to send quote or service inquiries straight to your team.</li>
     <li><strong>Fast Mobile Speed:</strong> Engineered cleanly for Nigerian mobile networks so visitors never drop off waiting on heavy pages.</li>
-    <li><strong>Zero-Risk Preview Before Paying:</strong> Reply with your logo or social handle and we will tailor this live draft within 24 hours so you see it working before committing.</li>
-    <li><strong>3 to 5 Day Turnaround:</strong> To avoid cookie-cutter overlap, we only partner with 2 to 3 ${nicheLabel} firms per district in ${city}.</li>
+    <li><strong>Zero-Risk Finalization:</strong> Reply with your logo or photos and we will plug them into this draft within 24 hours before making any payment. Limited to 2 to 3 ${nicheLabel} firms per district in ${city}.</li>
   </ul>
-  <p>Would you like us to plug in ${businessName}'s real services and photos so you can inspect a working draft first?</p>
+  <p>Would you like us to swap in ${businessName}'s real services and photos so we can take this live for you?</p>
   <p style="margin-top: 32px; border-top: 1px solid #e2e8f0; padding-top: 16px;">
     <strong>${sender.name}</strong><br>
     Growth Team | Veltrix Hub<br>
@@ -794,9 +794,9 @@ Email: info@veltrixhub.ng
 
   // Track 2: no_website (SMEs with verified Gmail/Yahoo and no active website)
   const subjects = [
-    `Custom website preview prepared for ${businessName} (${city})`,
+    `We configured a live website for ${businessName} (${city})`,
+    `Your configured website preview is ready for ${businessName}`,
     `Helping clients in ${city} find ${businessName} on Google & WhatsApp`,
-    `Quick preview for ${businessName}'s online bookings`,
   ];
   const subject = subjects[(recipientEmail.length + businessName.length) % subjects.length];
   const observation = `Most buyers in ${city} check Google before deciding which ${nicheLabel} business to trust. Without a fast mobile website linked directly to your WhatsApp, high-intent customers often message a competitor instead.`;
@@ -807,16 +807,16 @@ I came across ${businessName} while researching ${nicheLabel} businesses in ${ci
 
 ${observation}
 
-I prepared a personalized sample layout showing how ${businessName} can look online and receive instant WhatsApp inquiries:
-Personalized Preview: ${demoUrl}
+I went ahead and configured a ready-to-preview website with ${businessName}'s name, ${city} location, and contact details so you can test it right on your phone:
+Your Configured Website: ${demoUrl}
 
 What launching this brings to ${businessName}:
-1. Direct WhatsApp Ordering: Customers tap one button to send orders or quote requests straight to your phone.
-2. Instant Trust Signals: Clear service breakdown, customer confidence cues, and Google Maps alignment.
-3. Zero-Risk Draft First: Reply with your logo or Instagram handle and we will customize this with your real details within 24 hours so you see it live before paying anything.
+1. Already Set Up for Your Brand: Your business name, service city, and direct WhatsApp links are already loaded into the website for you to inspect.
+2. Direct WhatsApp Ordering: Customers tap one button to send orders or quote requests straight to your phone.
+3. Zero-Risk Before Paying: Reply with your logo or Instagram handle and we will swap in your real photos and branding within 24 hours before making any payment.
 4. Ready in 3 to 5 Days: To keep designs exclusive, we only onboard 2 to 3 ${nicheLabel} businesses per district in ${city}.
 
-Would you like us to customize the draft with your services and photos for you to review?
+Would you like us to plug in ${businessName}'s real services and photos so we can finalize it for you?
 
 Best regards,
 
@@ -834,18 +834,18 @@ Email: info@veltrixhub.ng
   <p>${greeting}</p>
   <p>I came across <strong>${businessName}</strong> while researching top ${nicheLabel} services in ${city}.</p>
   <p>${observation}</p>
-  <p>I put together a personalized live preview carrying <strong>${businessName}</strong>'s name so you can see how customers can find and message you effortlessly:</p>
+  <p>I went ahead and <strong>already configured a live website preview with ${businessName}'s name, ${city} details, and WhatsApp links</strong> so you can test how customers will find and message you:</p>
   <p style="margin: 24px 0;">
-    <a href="${trackedDemoUrl}" style="display: inline-block; background-color: #050f2c; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">View ${businessName} Preview &rarr;</a>
+    <a href="${trackedDemoUrl}" style="display: inline-block; background-color: #050f2c; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">Open ${businessName}'s Configured Site &rarr;</a>
   </p>
   <p><strong>What this brings to ${businessName}:</strong></p>
   <ul style="padding-left: 20px;">
+    <li><strong>Already Configured for You:</strong> Your brand name, location, and contact buttons are live on the preview link above for immediate inspection.</li>
     <li><strong>Direct WhatsApp Conversion:</strong> Customers click one button and message your team directly.</li>
-    <li><strong>Verified Credibility:</strong> Structured trust cues and clear service pages that convert first-time buyers.</li>
-    <li><strong>Zero-Risk Draft First:</strong> Send your logo or Instagram handle and inspect your customized draft within 24 hours before making any deposit.</li>
+    <li><strong>Zero-Risk Finalization:</strong> Send your logo or Instagram handle and we will drop in your real photos within 24 hours before making any deposit.</li>
     <li><strong>Fast 3 to 5 Day Delivery:</strong> Limited to 2–3 competing ${nicheLabel} businesses per district in ${city}.</li>
   </ul>
-  <p>Would you like us to plug in ${businessName}'s real services and photos so you can review a tailored draft?</p>
+  <p>Would you like us to plug in ${businessName}'s real services and photos so you can review the finished version?</p>
   <p style="margin-top: 32px; border-top: 1px solid #e2e8f0; padding-top: 16px;">
     <strong>${sender.name}</strong><br>
     Growth Team | Veltrix Hub<br>
@@ -879,24 +879,22 @@ export function generateFollowUpContent(rawLead, sender = { name: "Kayode | Velt
 
   const subject =
     pitchTrack === "outdated_website"
-      ? `Quick follow-up: ${businessName} mobile upgrade preview`
-      : `Quick follow-up: ${businessName}'s website preview (${city})`;
+      ? `Quick follow-up: ${businessName}'s configured website upgrade`
+      : `Quick follow-up: ${businessName}'s configured website (${city})`;
 
   const contextLine =
     pitchTrack === "outdated_website"
-      ? `I wanted to follow up briefly on the WhatsApp-ready upgrade preview we prepared for ${businessName} in ${city} a few days ago.`
-      : `I wanted to follow up briefly on the personalized website preview we shared for ${businessName} in ${city} a few days ago.`;
+      ? `I wanted to follow up briefly on the upgraded website preview we already configured for ${businessName} in ${city} a few days ago.`
+      : `I wanted to follow up briefly on the website preview we already configured with ${businessName}'s details in ${city} a few days ago.`;
 
   const plainText = `${greeting}
 
 ${contextLine}
 
-${nicheLabel} businesses in ${city} switching to fast mobile layouts with 1-click WhatsApp quote routing are capturing inquiries they used to lose on slow pages or static forms.
+${businessName}'s name, ${city} location, and WhatsApp lead flow are already loaded into the link below so you can test how it works on mobile:
+Your Configured Website: ${demoUrl}
 
-Here is the personalized preview again:
-Preview: ${demoUrl}
-
-No commitment needed up front — if you reply with your logo or social handle, we will tailor it with ${businessName}'s real services so you can inspect it first. You can also message me directly on WhatsApp at +234 808 709 8270.
+No upfront payment needed — just reply with your logo or a few photos if you want us to finish tailoring it and launch in 3 to 5 days. You can also message me directly on WhatsApp at +234 808 709 8270.
 
 Best regards,
 
@@ -911,11 +909,11 @@ WhatsApp: https://wa.me/2348087098270
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; line-height: 1.6; color: #1e293b; max-width: 600px; margin: 0 auto; padding: 20px;">
   <p>${greeting}</p>
   <p>${contextLine}</p>
-  <p>We are seeing strong conversion gains for ${nicheLabel} businesses using fast mobile layouts with 1-click WhatsApp quote routing.</p>
+  <p>Your business name, ${city} service area, and WhatsApp inquiry buttons are already configured on the preview link below so you can inspect it immediately:</p>
   <p style="margin: 24px 0;">
-    <a href="${trackedDemoUrl}" style="display: inline-block; background-color: #050f2c; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">View ${businessName} Preview &rarr;</a>
+    <a href="${trackedDemoUrl}" style="display: inline-block; background-color: #050f2c; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">Open ${businessName}'s Configured Site &rarr;</a>
   </p>
-  <p>Reply with your logo or social handle if you'd like us to customize it first with zero upfront commitment, or reach us on WhatsApp at <a href="https://wa.me/2348087098270" style="color:#2563eb;">+234 808 709 8270</a>.</p>
+  <p>Reply with your logo or real photos if you would like us to plug them in first with zero upfront commitment, or message me on WhatsApp at <a href="https://wa.me/2348087098270" style="color:#2563eb;">+234 808 709 8270</a>.</p>
   <p style="margin-top: 32px; border-top: 1px solid #e2e8f0; padding-top: 16px;">
     <strong>${sender.name}</strong><br>
     Growth Team | Veltrix Hub
@@ -944,14 +942,14 @@ export function generateBreakupContent(rawLead, sender = { name: "Kayode | Veltr
   const trackingPixelUrl = `https://veltrixhub.ng/api/track?email=${encEmail}&biz=${encBiz}&action=open`;
   const trackedDemoUrl = `https://veltrixhub.ng/api/track?email=${encEmail}&biz=${encBiz}&url=${encDemo}&action=click`;
 
-  const subject = `Closing the loop on ${businessName}'s website preview`;
+  const subject = `Closing the loop on ${businessName}'s configured website`;
 
   const plainText = `${greeting}
 
-I haven't heard back after reaching out twice, so I'll assume upgrading ${businessName}'s online WhatsApp lead flow isn't a priority this month.
+I haven't heard back after reaching out twice, so I'll assume launching ${businessName}'s upgraded WhatsApp website isn't a priority this month.
 
-I won't follow up further and will free up our ${nicheLabel} spot for ${city}. If things change later, your personalized preview stays accessible here anytime:
-Preview: ${demoUrl}
+I won't follow up further and will free up our ${nicheLabel} spot for ${city}. If things change later, the website we already configured with ${businessName}'s details remains live here anytime:
+Your Configured Website: ${demoUrl}
 
 Wishing ${businessName} a strong and profitable quarter ahead.
 
@@ -967,10 +965,10 @@ WhatsApp: https://wa.me/2348087098270
 <head><meta charset="utf-8"></head>
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; line-height: 1.6; color: #1e293b; max-width: 600px; margin: 0 auto; padding: 20px;">
   <p>${greeting}</p>
-  <p>I haven't heard back after reaching out twice, so I'll assume upgrading <strong>${businessName}</strong>'s online WhatsApp lead flow isn't a priority right now.</p>
-  <p>I won't follow up further and will free up our ${nicheLabel} slot for ${city}. Whenever you're ready in the future, your personalized preview will remain accessible here:</p>
+  <p>I haven't heard back after reaching out twice, so I'll assume launching <strong>${businessName}</strong>'s online WhatsApp lead flow isn't a priority right now.</p>
+  <p>I won't follow up further and will free up our ${nicheLabel} slot for ${city}. Whenever you're ready in the future, the website preview already configured with <strong>${businessName}</strong>'s details will remain accessible here:</p>
   <p style="margin: 22px 0;">
-    <a href="${trackedDemoUrl}" style="display: inline-block; background-color: #050f2c; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">Open ${businessName} Preview &rarr;</a>
+    <a href="${trackedDemoUrl}" style="display: inline-block; background-color: #050f2c; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">Open ${businessName}'s Site &rarr;</a>
   </p>
   <p>Wishing <strong>${businessName}</strong> a strong and profitable month ahead.</p>
   <p style="margin-top: 32px; border-top: 1px solid #e2e8f0; padding-top: 16px;">
@@ -1046,9 +1044,9 @@ export function generateWhatsAppPitchMessage(rawLead) {
     "",
     `I found your ${nicheLabel} business in ${lead.city} on Google Maps and noticed you do not have a website linked yet.`,
     "",
-    `I put together a quick mobile sample website showing how customers can browse your services and message you on WhatsApp directly.`,
+    `I have already configured a mobile website for ${lead.business_name} with your business name, location, and direct WhatsApp contact links so customers can easily reach you.`,
     "",
-    `May I share the preview link for you to check out?`,
+    `May I send your configured website link so you can inspect it on your phone?`,
     "",
     `Kayode | Veltrix Hub`,
   ].join("\n");
@@ -1060,11 +1058,11 @@ export function generateWhatsAppFollowUpDemoMessage(rawLead) {
   const demoUrl = getPersonalizedDemoUrl(lead);
 
   return [
-    `Thank you! Here is the personalized live sample prepared for ${lead.business_name}:`,
+    `Thank you! Here is the website we already configured with ${lead.business_name}'s name, ${lead.city} location, and contact details:`,
     "",
     demoUrl,
     "",
-    `Send your logo or Instagram handle anytime and we can tailor it with your real services in 24 hours so you see it working before paying anything.`,
+    `Open it on your phone to test how everything looks and works — then share your logo or photos anytime and we will slot them in within 24 hours before you pay anything.`,
   ].join("\n");
 }
 
@@ -1078,12 +1076,11 @@ export function generateWhatsApp3DayFollowUpMessage(rawLead) {
   return [
     `Hello ${lead.business_name},`,
     "",
-    `Following up on my note a few days ago about helping your ${nicheLabel} business in ${lead.city} capture more direct WhatsApp customers.`,
+    `Following up on my note a few days ago — we already configured this website with ${lead.business_name}'s name and ${lead.city} details to help capture more ${nicheLabel} WhatsApp inquiries:`,
     "",
-    `Here is the personalized sample page again in case it got buried:`,
     demoUrl,
     "",
-    `If you share your logo or photos, we can customize a working draft within 24 hours with zero upfront commitment.`,
+    `Just reply with your logo or photos if you'd like us to update the media within 24 hours with zero upfront payment.`,
     "",
     `Kayode | Veltrix Hub`,
   ].join("\n");
@@ -1099,9 +1096,9 @@ export function generateWhatsAppBreakupMessage(rawLead) {
   return [
     `Hello ${lead.business_name},`,
     "",
-    `Since I haven't heard back, I'll assume upgrading your online WhatsApp lead flow isn't a priority this month and won't follow up further.`,
+    `Since I haven't heard back, I'll assume launching your configured ${nicheLabel} website isn't a priority this month and won't follow up further.`,
     "",
-    `I'm opening up our ${nicheLabel} slot for ${lead.city}, though your custom preview link stays live here whenever you're ready:`,
+    `I'm freeing up our ${nicheLabel} slot for ${lead.city}, though the website we already configured for ${lead.business_name} remains live here whenever you're ready:`,
     demoUrl,
     "",
     `Wishing your business great sales ahead!`,
@@ -1116,12 +1113,12 @@ export function generateWhatsAppCrossTouchMessage(rawLead) {
   return [
     `Hello ${lead.business_name} Team,`,
     "",
-    `Kayode from Veltrix Hub here. I just sent a quick mobile audit and personalized website preview to your office email (${lead.email}) so it wouldn't sit unread.`,
+    `Kayode from Veltrix Hub here. I just sent a quick mobile audit to your office email (${lead.email}) along with a website preview we already configured for ${lead.business_name} (${lead.city}).`,
     "",
-    `You can also inspect ${lead.business_name}'s live preview directly on your phone here:`,
+    `We loaded your business name, location, and contact details into the site so you can test it directly on your phone right now:`,
     demoUrl,
     "",
-    `Reply here if you'd like us to plug in your logo and real photos for a free 24-hour draft.`,
+    `Reply here if you'd like us to swap in your logo and real photos in 24 hours before any payment.`,
   ].join("\n");
 }
 
@@ -1132,10 +1129,10 @@ export function generateWhatsAppHotLeadMessage(rawLead) {
   return [
     `Hello ${lead.business_name} Team,`,
     "",
-    `Kayode from Veltrix Hub checking in — wanted to make sure the custom preview we prepared for ${lead.business_name} (${lead.city}) loaded smoothly on your phone:`,
+    `Kayode from Veltrix Hub checking in — wanted to make sure the website preview we configured for ${lead.business_name} (${lead.city}) loaded smoothly on your phone:`,
     demoUrl,
     "",
-    `What 1 or 2 details would you want adjusted first if we get this live for you this week?`,
+    `What 1 or 2 details or photos would you like us to update first before taking this live this week?`,
   ].join("\n");
 }
 
@@ -1189,38 +1186,48 @@ export const DEAL_STAGES = [
 export const OBJECTION_PLAYBOOK = [
   {
     id: "price",
+    label: "Price Objection",
+    prospectSays: "\"How much does it cost?\"",
     objection: "\"How much does it cost?\"",
     angle: "Value-Anchor + Preview Before Balance",
     reply:
-      "Great question! For {{biz}}, our complete mobile-ready launch package in {{city}} is between ₦150,000 and ₦250,000 depending on pages and booking features — that includes custom branding, Google Maps alignment, 1-click WhatsApp quote routing, and live deployment in 3–5 business days.\n\nBest part: send over your logo or 3 photos first so we customize your preview before you commit to payment. Would you prefer our Starter Launch (₦150k) or Full Business Showcase (₦250k)?",
+      "Great question! For {{biz}}, our complete mobile-ready launch package in {{city}} is between ₦150,000 and ₦250,000 depending on pages and booking features — that includes the website we already configured for you, custom media/logo integration, Google Maps alignment, 1-click WhatsApp quote routing, and live deployment in 3–5 business days.\n\nBest part: send over your logo or 3 photos first so we swap them into your configured site before you commit to payment. Would you prefer our Starter Launch (₦150k) or Full Business Showcase (₦250k)?",
   },
   {
     id: "instagram",
+    label: "Uses Instagram / WhatsApp",
+    prospectSays: "\"We already get customers on Instagram / WhatsApp.\"",
     objection: "\"We already get customers on Instagram / WhatsApp.\"",
     angle: "Capture Google Searchers + High-Ticket Trust",
     reply:
-      "Instagram is great for engagement, and this works alongside it — not instead of it. When high-paying clients in {{city}} search Google for {{niche}} providers, Instagram pages rarely convert as cleanly as an owned website with verified trust cues and instant WhatsApp routing.\n\nThink of it as a 24/7 digital office that sends Google searchers straight into your existing WhatsApp.",
+      "Instagram is great for engagement, and this works alongside it — not instead of it. When high-paying clients in {{city}} search Google for {{niche}} providers, Instagram pages rarely convert as cleanly as an owned website with verified trust cues and instant WhatsApp routing.\n\nThink of the site we configured for {{biz}} as a 24/7 digital office that sends Google searchers straight into your existing WhatsApp.",
   },
   {
     id: "partner",
+    label: "Send Proposal / Partner Review",
+    prospectSays: "\"Send a proposal / I need to discuss with my partner.\"",
     objection: "\"Send a proposal / I need to discuss with my partner.\"",
     angle: "Micro-Summary + 48-Hour Anchor",
     reply:
-      "Completely understood! To make your discussion with your partner easy:\n• Turnaround: 3–5 business days\n• Scope: Custom {{niche}} layout for {{biz}}, mobile optimization, SEO setup, and 1-click WhatsApp leads\n• Next step: Zero-risk customized preview first\n\nI'll check back briefly in 48 hours to answer any questions from your team.",
+      "Completely understood! To make your discussion with your partner easy:\n• Preview ready now: Already configured with {{biz}}'s details for them to inspect live\n• Turnaround: 3–5 business days for final photos, domain & launch\n• Scope: Mobile optimization, Google SEO setup, and 1-click WhatsApp leads\n• Next step: Zero-risk logo/photo swap before payment\n\nI'll check back briefly in 48 hours to answer any questions from your team.",
   },
   {
     id: "budget",
+    label: "Budget Tight / Discount Request",
+    prospectSays: "\"Budget is tight right now / Can you discount?\"",
     objection: "\"Budget is tight right now / Can you discount?\"",
     angle: "Milestone Split + Starter Scope",
     reply:
-      "I hear you — cashflow timing matters. We can start {{biz}} on our lean Starter Launch (₦120,000) split into two milestones: 50% after you approve the live customized draft, and 50% only when the final site goes live on your domain.\n\nThat way you see real value before paying the balance and start generating WhatsApp inquiries immediately.",
+      "I hear you — cashflow timing matters. We can finalize the site we configured for {{biz}} on our lean Starter Launch (₦120,000) split into two milestones: 50% after you approve the updated draft with your real logo/photos, and 50% only when the final site goes live on your domain.\n\nThat way you see real value before paying the balance and start generating WhatsApp inquiries immediately.",
   },
   {
     id: "later",
+    label: "Not Now / Next Month",
+    prospectSays: "\"Not now, maybe next month.\"",
     objection: "\"Not now, maybe next month.\"",
     angle: "Polite Park + Competitor Urgency",
     reply:
-      "No problem at all! Let's touch base next month. Just keep in mind we only partner with 2–3 competing {{niche}} businesses per district in {{city}}, so whenever you want us to pull together a quick draft for {{biz}}, just message me here.",
+      "No problem at all! Let's touch base next month. Your pre-configured preview stays ready whenever you want us to finish it — just keep in mind we only partner with 2–3 competing {{niche}} businesses per district in {{city}}.",
   },
 ];
 
