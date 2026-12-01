@@ -9,21 +9,27 @@ on:
 jobs:
   dispatch-daily-pitches:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Dispatch Up to 75 Verified Nigerian Email Pitches via Zoho Pool
         run: |
           node - <<'EOF'
+          const fs = require("fs");
           const BASE = "https://www.veltrixhub.ng/api/dispatch";
           const DAILY_CAP = 75;
-          const MAX_BATCHES = 22;
+          const MAX_BATCHES = 35;
           const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-          const statusRes = await fetch(`${BASE}?status=true`);
-          const statusData = await statusRes.json();
-          let sentToday = Number(statusData.progress?.sentToday || 0);
-          let pending = Number(statusData.progress?.pending || 0);
-          console.log(`Start of 2 PM run -> sentToday: ${sentToday}/${DAILY_CAP}, pending: ${pending}`);
+          async function getStatus() {
+            const res = await fetch(`${BASE}?status=true`);
+            if (!res.ok) return null;
+            return await res.json();
+          }
+
+          const initStatus = await getStatus();
+          let sentToday = Number(initStatus?.progress?.sentToday || 0);
+          let pending = Number(initStatus?.progress?.pending || 0);
+          console.log(`Start of 2 PM WAT run -> sentToday: ${sentToday}/${DAILY_CAP}, pending: ${pending}`);
 
           for (let i = 1; i <= MAX_BATCHES; i++) {
             if (sentToday >= DAILY_CAP) {
@@ -45,26 +51,41 @@ jobs:
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ mode: "send", batchSize }),
               });
-              const data = await res.json();
-              sentToday = Number(data.progress?.sentToday ?? sentToday);
-              pending = Number(data.progress?.pending ?? pending);
-              const sentNow = Array.isArray(data.dispatched)
-                ? data.dispatched.filter((d) => d.status === "sent").length
-                : 0;
-              console.log(`Batch ${i}: sent=${sentNow}, totalToday=${sentToday}/${DAILY_CAP}, pending=${pending}, isRunning=${data.isRunning}`);
+              if (!res.ok) {
+                console.warn(`Batch ${i} HTTP ${res.status} — refreshing status...`);
+                const synced = await getStatus();
+                if (synced?.progress) {
+                  sentToday = Number(synced.progress.sentToday ?? sentToday);
+                  pending = Number(synced.progress.pending ?? pending);
+                }
+              } else {
+                const data = await res.json();
+                sentToday = Number(data.progress?.sentToday ?? sentToday);
+                pending = Number(data.progress?.pending ?? pending);
+                const sentNow = Array.isArray(data.dispatched)
+                  ? data.dispatched.filter((d) => d.status === "sent").length
+                  : 0;
+                console.log(`Batch ${i}: sent=${sentNow}, totalToday=${sentToday}/${DAILY_CAP}, pending=${pending}`);
 
-              if (!data.isRunning || data.isDailyLimitReached || data.isCompleted) {
-                console.log(`Engine signaled completion: ${data.message || "done"}`);
-                break;
+                if (data.isDailyLimitReached || data.isCompleted) {
+                  console.log(`Engine signaled completion: ${data.message || "done"}`);
+                  break;
+                }
               }
             } catch (err) {
               console.warn(`Batch ${i} dispatch error: ${err.message}`);
             }
 
-            if (i < MAX_BATCHES) {
+            if (sentToday < DAILY_CAP && pending > 0 && i < MAX_BATCHES) {
               await sleep(5000);
             }
           }
 
           console.log(`2 PM Dispatch completed. Final sentToday: ${sentToday}/${DAILY_CAP}, remaining pending: ${pending}`);
+          if (process.env.GITHUB_STEP_SUMMARY) {
+            fs.appendFileSync(
+              process.env.GITHUB_STEP_SUMMARY,
+              `### 2 PM WAT Email Dispatch Summary\n- Emails sent today: **${sentToday} / ${DAILY_CAP}**\n- Remaining pending: **${pending}**\n`
+            );
+          }
           EOF

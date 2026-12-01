@@ -9,30 +9,36 @@ on:
 jobs:
   extract-daily-leads:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - name: Run Batched Nigerian Lead Extraction until 75 Pending Email Leads Ready
         run: |
           node - <<'EOF'
+          const fs = require("fs");
           const BASE = "https://www.veltrixhub.ng/api/extract";
           const TARGET_PENDING = 75;
-          const MAX_CALLS = 45;
+          const MAX_CALLS = 80;
           const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-          async function getPendingCount() {
-            const res = await fetch(`${BASE}?get_leads=true`);
-            if (!res.ok) return 0;
-            const data = await res.json();
-            return (data.leads || []).filter((l) => (l.status || "pending") === "pending").length;
+          async function getPendingCount(fallback = null) {
+            try {
+              const res = await fetch(`${BASE}?get_leads=true`);
+              if (!res.ok) return fallback;
+              const data = await res.json();
+              return (data.leads || []).filter((l) => (l.status || "pending") === "pending").length;
+            } catch {
+              return fallback;
+            }
           }
 
-          let pendingCount = await getPendingCount();
+          let pendingCount = (await getPendingCount(0)) ?? 0;
+          const initialPending = pendingCount;
           console.log(`Initial pending email leads: ${pendingCount}`);
           let totalAddedThisRun = 0;
 
           for (let i = 1; i <= MAX_CALLS; i++) {
             if (pendingCount >= TARGET_PENDING) {
-              console.log(`Target reached: ${pendingCount} pending email leads ready for 2 PM dispatch.`);
+              console.log(`Target reached: ${pendingCount} pending email leads ready for 2 PM WAT dispatch.`);
               break;
             }
             const needed = Math.min(10, TARGET_PENDING - pendingCount);
@@ -43,20 +49,25 @@ jobs:
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({ mode: "daily", count: Math.max(needed, 5) }),
               });
-              const data = await res.json();
-              const added = Number(data.added_count || 0);
-              totalAddedThisRun += added;
-              pendingCount += added;
-              console.log(`Batch ${i}: +${added} email leads | State: ${data.currentState} | Est. pending: ${pendingCount}`);
-              if (Array.isArray(data.stateTransitions) && data.stateTransitions.length > 0) {
-                console.log(`State rotation: ${data.stateTransitions.join(", ")}`);
+              if (!res.ok) {
+                console.warn(`Batch ${i} HTTP ${res.status} — syncing DB count...`);
+              } else {
+                const data = await res.json();
+                const added = Number(data.added_count || 0);
+                totalAddedThisRun += added;
+                pendingCount += added;
+                console.log(`Batch ${i}: +${added} email leads | State: ${data.currentState} | Est. pending: ${pendingCount}`);
+                if (Array.isArray(data.stateTransitions) && data.stateTransitions.length > 0) {
+                  console.log(`State rotation: ${data.stateTransitions.join(", ")}`);
+                }
               }
             } catch (err) {
               console.warn(`Batch ${i} error: ${err.message}`);
             }
 
-            if (i % 3 === 0) {
-              pendingCount = await getPendingCount();
+            if (i % 2 === 0 || pendingCount >= TARGET_PENDING) {
+              const synced = await getPendingCount(pendingCount);
+              if (typeof synced === "number") pendingCount = synced;
               console.log(`Synced DB pending count: ${pendingCount}`);
             }
 
@@ -65,6 +76,12 @@ jobs:
             }
           }
 
-          const finalPending = await getPendingCount();
-          console.log(`Done. Added this run: ${totalAddedThisRun} | Total pending email leads ready: ${finalPending}`);
+          const finalPending = (await getPendingCount(pendingCount)) ?? pendingCount;
+          console.log(`Done. Initial: ${initialPending} | Added: ${totalAddedThisRun} | Final pending ready for 2 PM WAT: ${finalPending}`);
+          if (process.env.GITHUB_STEP_SUMMARY) {
+            fs.appendFileSync(
+              process.env.GITHUB_STEP_SUMMARY,
+              `### 7 AM WAT Lead Extraction Summary\n- Initial pending: **${initialPending}**\n- Final pending ready for 2 PM WAT: **${finalPending}**\n`
+            );
+          }
           EOF
