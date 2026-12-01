@@ -629,6 +629,28 @@ export function classifyLeadPitchTrack(rawLead) {
   return "no_website";
 }
 
+/** Builds a personalized live demo URL carrying the prospect's business name and city. */
+export function getPersonalizedDemoUrl(rawLead = {}) {
+  const lead = rawLead && rawLead.business_name ? rawLead : normalizeLead(rawLead);
+  const baseUrl =
+    lead.demo_url && (lead.demo_url.startsWith("http://") || lead.demo_url.startsWith("https://"))
+      ? lead.demo_url.trim()
+      : `https://veltrixhub.ng/${(lead.niche || "painting").toLowerCase().trim()}`;
+
+  try {
+    const u = new URL(baseUrl);
+    if (lead.business_name && lead.business_name !== "Your Business") {
+      u.searchParams.set("biz", lead.business_name);
+    }
+    if (lead.city) {
+      u.searchParams.set("city", lead.city);
+    }
+    return u.toString();
+  } catch {
+    return baseUrl;
+  }
+}
+
 function buildNaturalGreeting(lead) {
   const cName = (lead.contact_name || "").trim();
   if (!cName || /^(the\s+)?managing\s+director$/i.test(cName)) {
@@ -637,20 +659,42 @@ function buildNaturalGreeting(lead) {
   return `Hello ${cName},`;
 }
 
+function translateAuditReasonToOutcome(reason = "") {
+  const low = String(reason || "").toLowerCase();
+  if (low.includes("https") || low.includes("ssl")) {
+    return "visitors opening your link see a 'Not Secure' browser warning before reading a word";
+  }
+  if (low.includes("viewport") || low.includes("mobile screens")) {
+    return "customers on phones have to pinch-and-zoom instead of reading smoothly on mobile";
+  }
+  if (low.includes("whatsapp")) {
+    return "ready buyers on mobile have to copy your number manually instead of tapping once to message you on WhatsApp";
+  }
+  if (low.includes("slow") || low.includes("unreachable") || low.includes("timing out")) {
+    return "your site took too long to load or timed out when tested on mobile data";
+  }
+  if (low.includes("business.site")) {
+    return "your Google profile still points to a discontinued Google Business Site link instead of an owned domain";
+  }
+  if (low.includes("copyright")) {
+    return "the site footer still shows an older year, which makes new clients wonder if the business is active";
+  }
+  return reason.charAt(0).toLowerCase() + reason.slice(1);
+}
+
 function buildAuditObservation(lead, nicheLabel, city) {
   const reasons = (lead.audit_reasons || []).slice(0, 2);
   if (reasons.length > 0) {
-    const formatted = reasons.map((r) => r.charAt(0).toLowerCase() + r.slice(1)).join(" and ");
-    const gapLabel = reasons.length === 1 ? "a practical conversion gap" : "two practical gaps";
-    const causeVerb = reasons.length === 1 ? "often causes" : "often cause";
-    return `While checking your website for ${lead.business_name}, we noticed ${gapLabel} (${formatted}) that ${causeVerb} potential mobile customers in ${city} to drop off before making an inquiry.`;
+    const formatted = reasons.map(translateAuditReasonToOutcome).join(", and ");
+    const gapLabel = reasons.length === 1 ? "one quick bottleneck" : "two practical bottlenecks";
+    return `While checking your website for ${lead.business_name}, we noticed ${gapLabel}: ${formatted} — which quietly costs ${nicheLabel} firms in ${city} ready-to-buy WhatsApp inquiries.`;
   }
 
   if (lead.website_url) {
-    return `While reviewing your current website for ${lead.business_name}, I noticed an opportunity to capture more mobile visitors in ${city} with faster loading speeds and a direct 1-click WhatsApp quote flow.`;
+    return `While reviewing your current website for ${lead.business_name}, I noticed an opportunity to capture more mobile visitors in ${city} with faster loading on Nigerian data networks and a direct 1-click WhatsApp quote flow.`;
   }
 
-  return `Even with an existing business presence and official domain, many ${nicheLabel} companies in ${city} lose ready-to-buy mobile visitors when pages load slowly on mobile data or lack an instant 1-click WhatsApp inquiry flow.`;
+  return `Even with an established name and official domain, many ${nicheLabel} companies in ${city} lose mobile customers when pages take too long to load or force buyers to fill forms instead of tapping once to chat on WhatsApp.`;
 }
 
 /**
@@ -658,7 +702,8 @@ function buildAuditObservation(lead, nicheLabel, city) {
  */
 export function generatePitchContent(rawLead, sender = { name: "Kayode | Veltrix Hub" }) {
   const lead = normalizeLead(rawLead);
-  const { business_name: businessName, city, niche, demo_url: demoUrl, email: recipientEmail } = lead;
+  const { business_name: businessName, city, niche, email: recipientEmail } = lead;
+  const demoUrl = getPersonalizedDemoUrl(lead);
   const nicheLabel = getNicheDisplayLabel(niche);
   const pitchTrack = classifyLeadPitchTrack(lead);
   const greeting = buildNaturalGreeting(lead);
@@ -672,9 +717,9 @@ export function generatePitchContent(rawLead, sender = { name: "Kayode | Veltrix
 
   if (pitchTrack === "outdated_website") {
     const subjects = [
-      `Quick idea for ${businessName}'s website & WhatsApp leads`,
+      `Quick preview prepared for ${businessName}'s website & WhatsApp leads`,
       `Turning mobile visitors on ${businessName}'s site into WhatsApp inquiries`,
-      `A faster, WhatsApp-ready web upgrade concept for ${businessName}`,
+      `Custom mobile upgrade concept for ${businessName} (${city})`,
     ];
     const subject = subjects[(recipientEmail.length + businessName.length) % subjects.length];
     const observation = buildAuditObservation(lead, nicheLabel, city);
@@ -685,16 +730,16 @@ I came across ${businessName} while researching established ${nicheLabel} provid
 
 ${observation}
 
-We built an interactive benchmark demo tailored for ${nicheLabel} businesses in ${city} so you can compare it alongside your current site:
-Interactive Demo: ${demoUrl}
+I went ahead and prepared an interactive sample layout personalized for ${businessName} so you can compare it directly against your current setup:
+Personalized Preview: ${demoUrl}
 
 What upgrading to this structure brings to ${businessName}:
-1. 1-Click WhatsApp Conversion: Visitors tap one button to send inquiries straight to your team instead of waiting on static forms.
-2. Sub-Second Mobile Speed: Built cleanly for Nigerian mobile networks (MTN, Airtel, Glo) so prospects do not bounce.
-3. Structured Trust & Proof: Prominent credibility signals, project highlights, and clear service pages that convert first-time buyers.
-4. Zero-Downtime Upgrade: Custom-branded for ${businessName} and deployed on your existing domain within 3 to 5 business days.
+1. 1-Click WhatsApp Conversion: Mobile visitors tap once to send quote requests straight to your WhatsApp.
+2. Fast Nigerian Mobile Speed: Built cleanly for MTN, Airtel, and Glo networks so ready buyers do not bounce.
+3. Zero-Risk Preview Before You Pay: Reply with your logo or Instagram handle and we will customize this draft with your real details within 24 hours so you inspect it live before making any payment.
+4. 3 to 5 Day Launch: To keep each design distinct, we only partner with 2 to 3 ${nicheLabel} firms per commercial area in ${city}.
 
-Would you be open to a brief 5-minute chat on WhatsApp or a quick call this week to see how we can implement this upgrade for ${businessName}?
+Would you like us to customize the live draft with ${businessName}'s photos and services for you to review this week?
 
 Best regards,
 
@@ -712,18 +757,18 @@ Email: info@veltrixhub.ng
   <p>${greeting}</p>
   <p>I came across <strong>${businessName}</strong> while researching established ${nicheLabel} providers in ${city}.</p>
   <p>${observation}</p>
-  <p>We put together an interactive benchmark demo tailored for ${nicheLabel} businesses in ${city} so you can review the layout alongside your current site:</p>
+  <p>I went ahead and prepared an interactive preview tailored with <strong>${businessName}</strong>'s name so you can compare it right alongside your current site:</p>
   <p style="margin: 24px 0;">
-    <a href="${trackedDemoUrl}" style="display: inline-block; background-color: #050f2c; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">View Interactive Upgrade Demo &rarr;</a>
+    <a href="${trackedDemoUrl}" style="display: inline-block; background-color: #050f2c; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">View ${businessName} Preview &rarr;</a>
   </p>
   <p><strong>What this upgrade brings to ${businessName}:</strong></p>
   <ul style="padding-left: 20px;">
-    <li><strong>1-Click WhatsApp Conversion:</strong> Mobile visitors tap once to send project or service inquiries directly to your team.</li>
-    <li><strong>Sub-Second Mobile Speed:</strong> Engineered cleanly for Nigerian mobile networks so visitors never drop off waiting on heavy pages.</li>
-    <li><strong>Structured Credibility:</strong> Clear service breakdown, trust indicators, and FAQ clarity designed for first-time buyers.</li>
-    <li><strong>Zero-Downtime Deployment:</strong> Custom-branded for ${businessName} and launched on your existing domain within 3 to 5 business days.</li>
+    <li><strong>1-Click WhatsApp Conversion:</strong> Mobile visitors tap once to send quote or service inquiries straight to your team.</li>
+    <li><strong>Fast Mobile Speed:</strong> Engineered cleanly for Nigerian mobile networks so visitors never drop off waiting on heavy pages.</li>
+    <li><strong>Zero-Risk Preview Before Paying:</strong> Reply with your logo or social handle and we will tailor this live draft within 24 hours so you see it working before committing.</li>
+    <li><strong>3 to 5 Day Turnaround:</strong> To avoid cookie-cutter overlap, we only partner with 2 to 3 ${nicheLabel} firms per district in ${city}.</li>
   </ul>
-  <p>Would you be open to a brief 5-minute chat on WhatsApp or a quick call this week to see how we can adapt this for ${businessName}?</p>
+  <p>Would you like us to plug in ${businessName}'s real services and photos so you can inspect a working draft first?</p>
   <p style="margin-top: 32px; border-top: 1px solid #e2e8f0; padding-top: 16px;">
     <strong>${sender.name}</strong><br>
     Growth Team | Veltrix Hub<br>
@@ -739,29 +784,29 @@ Email: info@veltrixhub.ng
 
   // Track 2: no_website (SMEs with verified Gmail/Yahoo and no active website)
   const subjects = [
-    `Helping customers in ${city} find ${businessName} on Google & WhatsApp`,
-    `A modern customer website ready for ${businessName}`,
-    `Quick question regarding ${businessName}'s online bookings`,
+    `Custom website preview prepared for ${businessName} (${city})`,
+    `Helping clients in ${city} find ${businessName} on Google & WhatsApp`,
+    `Quick preview for ${businessName}'s online bookings`,
   ];
   const subject = subjects[(recipientEmail.length + businessName.length) % subjects.length];
-  const observation = `In today's market, most clients in ${city} search for ${nicheLabel} providers on their phones before deciding who to trust. Without a fast, mobile-friendly website that connects straight to your WhatsApp, high-intent customers often book elsewhere.`;
+  const observation = `Most buyers in ${city} check Google before deciding which ${nicheLabel} business to trust. Without a fast mobile website linked directly to your WhatsApp, high-intent customers often message a competitor instead.`;
 
   const plainText = `${greeting}
 
-I came across ${businessName} while researching top ${nicheLabel} businesses in ${city}.
+I came across ${businessName} while researching ${nicheLabel} businesses in ${city}.
 
 ${observation}
 
-We built a live demonstration website tailored specifically for your industry:
-Demo: ${demoUrl}
+I prepared a personalized sample layout showing how ${businessName} can look online and receive instant WhatsApp inquiries:
+Personalized Preview: ${demoUrl}
 
 What launching this brings to ${businessName}:
-1. Direct WhatsApp Ordering: Customers click one button and chat directly with your sales team.
-2. Verified Credibility: Clear trust signals and CAC credibility badges that reassure first-time buyers.
-3. Mobile-First Speed: Loads smoothly on MTN, Airtel, and Glo mobile networks.
-4. Fast Turnaround: Custom-branded and launched live for ${businessName} within 3 to 5 business days.
+1. Direct WhatsApp Ordering: Customers tap one button to send orders or quote requests straight to your phone.
+2. Instant Trust Signals: Clear service breakdown, customer confidence cues, and Google Maps alignment.
+3. Zero-Risk Draft First: Reply with your logo or Instagram handle and we will customize this with your real details within 24 hours so you see it live before paying anything.
+4. Ready in 3 to 5 Days: To keep designs exclusive, we only onboard 2 to 3 ${nicheLabel} businesses per district in ${city}.
 
-Would you be open to a brief 5-minute chat on WhatsApp or a short phone call this week to see how this can bring more paying clients to ${businessName}?
+Would you like us to customize the draft with your services and photos for you to review?
 
 Best regards,
 
@@ -779,18 +824,18 @@ Email: info@veltrixhub.ng
   <p>${greeting}</p>
   <p>I came across <strong>${businessName}</strong> while researching top ${nicheLabel} services in ${city}.</p>
   <p>${observation}</p>
-  <p>We built a live demonstration website tailored specifically for your industry:</p>
+  <p>I put together a personalized live preview carrying <strong>${businessName}</strong>'s name so you can see how customers can find and message you effortlessly:</p>
   <p style="margin: 24px 0;">
-    <a href="${trackedDemoUrl}" style="display: inline-block; background-color: #050f2c; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">View Live Demonstration &rarr;</a>
+    <a href="${trackedDemoUrl}" style="display: inline-block; background-color: #050f2c; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">View ${businessName} Preview &rarr;</a>
   </p>
   <p><strong>What this brings to ${businessName}:</strong></p>
   <ul style="padding-left: 20px;">
     <li><strong>Direct WhatsApp Conversion:</strong> Customers click one button and message your team directly.</li>
-    <li><strong>Verified Credibility:</strong> Clear trust indicators and CAC registration signals that give new clients full confidence.</li>
-    <li><strong>Mobile-First Speed:</strong> Engineered to load quickly on Nigerian mobile networks.</li>
-    <li><strong>Fast Delivery:</strong> Custom-tailored and live for your business within 3 to 5 business days.</li>
+    <li><strong>Verified Credibility:</strong> Structured trust cues and clear service pages that convert first-time buyers.</li>
+    <li><strong>Zero-Risk Draft First:</strong> Send your logo or Instagram handle and inspect your customized draft within 24 hours before making any deposit.</li>
+    <li><strong>Fast 3 to 5 Day Delivery:</strong> Limited to 2–3 competing ${nicheLabel} businesses per district in ${city}.</li>
   </ul>
-  <p>Would you be open to a brief 5-minute chat on WhatsApp or a short phone call this week to see how this can bring more paying customers to ${businessName}?</p>
+  <p>Would you like us to plug in ${businessName}'s real services and photos so you can review a tailored draft?</p>
   <p style="margin-top: 32px; border-top: 1px solid #e2e8f0; padding-top: 16px;">
     <strong>${sender.name}</strong><br>
     Growth Team | Veltrix Hub<br>
@@ -805,11 +850,12 @@ Email: info@veltrixhub.ng
 }
 
 /**
- * Generates track-aware 7-day follow-up email copy.
+ * Generates track-aware 3-day follow-up email copy.
  */
 export function generateFollowUpContent(rawLead, sender = { name: "Kayode | Veltrix Hub" }) {
   const lead = normalizeLead(rawLead);
-  const { business_name: businessName, city, niche, demo_url: demoUrl, email: recipientEmail } = lead;
+  const { business_name: businessName, city, niche, email: recipientEmail } = lead;
+  const demoUrl = getPersonalizedDemoUrl(lead);
   const nicheLabel = getNicheDisplayLabel(niche);
   const pitchTrack = classifyLeadPitchTrack(lead);
   const greeting = buildNaturalGreeting(lead);
@@ -823,24 +869,24 @@ export function generateFollowUpContent(rawLead, sender = { name: "Kayode | Velt
 
   const subject =
     pitchTrack === "outdated_website"
-      ? `Following up: WhatsApp conversion demo for ${businessName}`
-      : `Following up regarding ${businessName}'s website demo`;
+      ? `Quick follow-up: ${businessName} mobile upgrade preview`
+      : `Quick follow-up: ${businessName}'s website preview (${city})`;
 
   const contextLine =
     pitchTrack === "outdated_website"
-      ? `I wanted to follow up briefly on the redesign & WhatsApp lead-capture demo we shared for ${businessName} in ${city} a few days ago.`
-      : `I wanted to follow up briefly on my note a few days ago regarding ${businessName}'s customer website in ${city}.`;
+      ? `I wanted to follow up briefly on the WhatsApp-ready upgrade preview we prepared for ${businessName} in ${city} a few days ago.`
+      : `I wanted to follow up briefly on the personalized website preview we shared for ${businessName} in ${city} a few days ago.`;
 
   const plainText = `${greeting}
 
 ${contextLine}
 
-We are seeing strong results for ${nicheLabel} providers switching to fast mobile layouts with 1-click WhatsApp quote routing.
+${nicheLabel} businesses in ${city} switching to fast mobile layouts with 1-click WhatsApp quote routing are capturing inquiries they used to lose on slow pages or static forms.
 
-Here is the interactive demonstration we prepared for your review:
-Demo: ${demoUrl}
+Here is the personalized preview again:
+Preview: ${demoUrl}
 
-If you would like us to customize a version for ${businessName}, please reply to this email or message our team on WhatsApp at +234 808 709 8270.
+No commitment needed up front — if you reply with your logo or social handle, we will tailor it with ${businessName}'s real services so you can inspect it first. You can also message me directly on WhatsApp at +234 808 709 8270.
 
 Best regards,
 
@@ -855,11 +901,11 @@ WhatsApp: https://wa.me/2348087098270
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; line-height: 1.6; color: #1e293b; max-width: 600px; margin: 0 auto; padding: 20px;">
   <p>${greeting}</p>
   <p>${contextLine}</p>
-  <p>We are seeing strong conversion gains for ${nicheLabel} providers using fast mobile layouts with 1-click WhatsApp inquiry routing.</p>
+  <p>We are seeing strong conversion gains for ${nicheLabel} businesses using fast mobile layouts with 1-click WhatsApp quote routing.</p>
   <p style="margin: 24px 0;">
-    <a href="${trackedDemoUrl}" style="display: inline-block; background-color: #050f2c; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">View Live Demonstration &rarr;</a>
+    <a href="${trackedDemoUrl}" style="display: inline-block; background-color: #050f2c; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">View ${businessName} Preview &rarr;</a>
   </p>
-  <p>If you'd like to explore this for <strong>${businessName}</strong>, reply directly or reach us on WhatsApp at <a href="https://wa.me/2348087098270" style="color:#2563eb;">+234 808 709 8270</a>.</p>
+  <p>Reply with your logo or social handle if you'd like us to customize it first with zero upfront commitment, or reach us on WhatsApp at <a href="https://wa.me/2348087098270" style="color:#2563eb;">+234 808 709 8270</a>.</p>
   <p style="margin-top: 32px; border-top: 1px solid #e2e8f0; padding-top: 16px;">
     <strong>${sender.name}</strong><br>
     Growth Team | Veltrix Hub
@@ -869,6 +915,63 @@ WhatsApp: https://wa.me/2348087098270
 </html>`;
 
   return { subject, plainText, htmlText, pitchTrack };
+}
+
+/**
+ * Generates the Day 7+ polite "Closing the Loop" breakup email (highest-reply final nudge).
+ */
+export function generateBreakupContent(rawLead, sender = { name: "Kayode | Veltrix Hub" }) {
+  const lead = normalizeLead(rawLead);
+  const { business_name: businessName, city, niche, email: recipientEmail } = lead;
+  const demoUrl = getPersonalizedDemoUrl(lead);
+  const nicheLabel = getNicheDisplayLabel(niche);
+  const greeting = buildNaturalGreeting(lead);
+
+  const encEmail = encodeURIComponent(recipientEmail);
+  const encBiz = encodeURIComponent(businessName);
+  const encDemo = encodeURIComponent(demoUrl);
+
+  const trackingPixelUrl = `https://veltrixhub.ng/api/track?email=${encEmail}&biz=${encBiz}&action=open`;
+  const trackedDemoUrl = `https://veltrixhub.ng/api/track?email=${encEmail}&biz=${encBiz}&url=${encDemo}&action=click`;
+
+  const subject = `Closing the loop on ${businessName}'s website preview`;
+
+  const plainText = `${greeting}
+
+I haven't heard back after reaching out twice, so I'll assume upgrading ${businessName}'s online WhatsApp lead flow isn't a priority this month.
+
+I won't follow up further and will free up our ${nicheLabel} spot for ${city}. If things change later, your personalized preview stays accessible here anytime:
+Preview: ${demoUrl}
+
+Wishing ${businessName} a strong and profitable quarter ahead.
+
+Best regards,
+
+${sender.name}
+Growth Team | Veltrix Hub
+WhatsApp: https://wa.me/2348087098270
+`;
+
+  const htmlText = `<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"></head>
+<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; line-height: 1.6; color: #1e293b; max-width: 600px; margin: 0 auto; padding: 20px;">
+  <p>${greeting}</p>
+  <p>I haven't heard back after reaching out twice, so I'll assume upgrading <strong>${businessName}</strong>'s online WhatsApp lead flow isn't a priority right now.</p>
+  <p>I won't follow up further and will free up our ${nicheLabel} slot for ${city}. Whenever you're ready in the future, your personalized preview will remain accessible here:</p>
+  <p style="margin: 22px 0;">
+    <a href="${trackedDemoUrl}" style="display: inline-block; background-color: #050f2c; color: #ffffff; padding: 12px 24px; border-radius: 6px; text-decoration: none; font-weight: 600;">Open ${businessName} Preview &rarr;</a>
+  </p>
+  <p>Wishing <strong>${businessName}</strong> a strong and profitable month ahead.</p>
+  <p style="margin-top: 32px; border-top: 1px solid #e2e8f0; padding-top: 16px;">
+    <strong>${sender.name}</strong><br>
+    Growth Team | Veltrix Hub | <a href="https://wa.me/2348087098270" style="color:#2563eb;">+234 808 709 8270</a>
+  </p>
+  <img src="${trackingPixelUrl}" width="1" height="1" alt="" style="display:none;width:1px;height:1px;opacity:0;" />
+</body>
+</html>`;
+
+  return { subject, plainText, htmlText, pitchTrack: "breakup" };
 }
 
 /** Maps legacy discovery industry labels into valid Veltrix Hub demo niche slugs. */
@@ -941,20 +1044,17 @@ export function generateWhatsAppPitchMessage(rawLead) {
   ].join("\n");
 }
 
-/** Generates the Step 2 WhatsApp follow-up containing the live demo URL after the prospect replies. */
+/** Generates the Step 2 WhatsApp follow-up containing the personalized demo URL after the prospect replies. */
 export function generateWhatsAppFollowUpDemoMessage(rawLead) {
   const lead = normalizeLead(rawLead);
-  const nicheSlug = normalizeNicheSlug(lead.niche || lead.industry) || lead.niche || "fashion";
-  const demoUrl = lead.demo_url && lead.demo_url.startsWith("http")
-    ? lead.demo_url
-    : `https://veltrixhub.ng/${nicheSlug}`;
+  const demoUrl = getPersonalizedDemoUrl(lead);
 
   return [
-    `Thank you! Here is the live mobile sample page for ${lead.business_name}:`,
+    `Thank you! Here is the personalized live sample prepared for ${lead.business_name}:`,
     "",
     demoUrl,
     "",
-    `Let me know what you think — we can customize one with your business name, photos, and services within 3 to 5 days.`,
+    `Send your logo or Instagram handle anytime and we can tailor it with your real services in 24 hours so you see it working before paying anything.`,
   ].join("\n");
 }
 
@@ -963,21 +1063,69 @@ export function generateWhatsApp3DayFollowUpMessage(rawLead) {
   const lead = normalizeLead(rawLead);
   const nicheSlug = normalizeNicheSlug(lead.niche || lead.industry) || lead.niche || "fashion";
   const nicheLabel = getNicheDisplayLabel(nicheSlug);
-  const demoUrl = lead.demo_url && lead.demo_url.startsWith("http")
-    ? lead.demo_url
-    : `https://veltrixhub.ng/${nicheSlug}`;
+  const demoUrl = getPersonalizedDemoUrl(lead);
 
   return [
     `Hello ${lead.business_name},`,
     "",
-    `Following up on my message a few days ago about helping your ${nicheLabel} business in ${lead.city} get more direct WhatsApp customers online.`,
+    `Following up on my note a few days ago about helping your ${nicheLabel} business in ${lead.city} capture more direct WhatsApp customers.`,
     "",
-    `Did you get a chance to check out the sample mobile page? Here is the link again in case it got buried:`,
+    `Here is the personalized sample page again in case it got buried:`,
     demoUrl,
     "",
-    `Let me know if you'd like us to customize a version with your business details this week.`,
+    `If you share your logo or photos, we can customize a working draft within 24 hours with zero upfront commitment.`,
     "",
     `Kayode | Veltrix Hub`,
+  ].join("\n");
+}
+
+/** Generates the Day 7+ polite closing-the-loop WhatsApp breakup message. */
+export function generateWhatsAppBreakupMessage(rawLead) {
+  const lead = normalizeLead(rawLead);
+  const nicheSlug = normalizeNicheSlug(lead.niche || lead.industry) || lead.niche || "fashion";
+  const nicheLabel = getNicheDisplayLabel(nicheSlug);
+  const demoUrl = getPersonalizedDemoUrl(lead);
+
+  return [
+    `Hello ${lead.business_name},`,
+    "",
+    `Since I haven't heard back, I'll assume upgrading your online WhatsApp lead flow isn't a priority this month and won't follow up further.`,
+    "",
+    `I'm opening up our ${nicheLabel} slot for ${lead.city}, though your custom preview link stays live here whenever you're ready:`,
+    demoUrl,
+    "",
+    `Wishing your business great sales ahead!`,
+    `Kayode | Veltrix Hub`,
+  ].join("\n");
+}
+
+/** Generates a cross-channel WhatsApp double-tap DM referencing a pitch sent to their business email. */
+export function generateWhatsAppCrossTouchMessage(rawLead) {
+  const lead = normalizeLead(rawLead);
+  const demoUrl = getPersonalizedDemoUrl(lead);
+  return [
+    `Hello ${lead.business_name} Team,`,
+    "",
+    `Kayode from Veltrix Hub here. I just sent a quick mobile audit and personalized website preview to your office email (${lead.email}) so it wouldn't sit unread.`,
+    "",
+    `You can also inspect ${lead.business_name}'s live preview directly on your phone here:`,
+    demoUrl,
+    "",
+    `Reply here if you'd like us to plug in your logo and real photos for a free 24-hour draft.`,
+  ].join("\n");
+}
+
+/** Generates an instant context-aware WhatsApp message for hot leads who viewed the demo. */
+export function generateWhatsAppHotLeadMessage(rawLead) {
+  const lead = normalizeLead(rawLead);
+  const demoUrl = getPersonalizedDemoUrl(lead);
+  return [
+    `Hello ${lead.business_name} Team,`,
+    "",
+    `Kayode from Veltrix Hub checking in — wanted to make sure the custom preview we prepared for ${lead.business_name} (${lead.city}) loaded smoothly on your phone:`,
+    demoUrl,
+    "",
+    `What 1 or 2 details would you want adjusted first if we get this live for you this week?`,
   ].join("\n");
 }
 
@@ -994,7 +1142,7 @@ export function buildWhatsAppPitchUrl(rawLead) {
   return buildEncodedWhatsAppUrl(rawLead, generateWhatsAppPitchMessage);
 }
 
-/** Builds a direct https://wa.me URL pre-filled with Step 2 (live demo URL) for replied prospects. */
+/** Builds a direct https://wa.me URL pre-filled with Step 2 (personalized demo URL) for replied prospects. */
 export function buildWhatsAppFollowUpUrl(rawLead) {
   return buildEncodedWhatsAppUrl(rawLead, generateWhatsAppFollowUpDemoMessage);
 }
@@ -1002,6 +1150,78 @@ export function buildWhatsAppFollowUpUrl(rawLead) {
 /** Builds a direct https://wa.me URL pre-filled with Step 3 (3-day follow-up reminder). */
 export function buildWhatsApp3DayFollowUpUrl(rawLead) {
   return buildEncodedWhatsAppUrl(rawLead, generateWhatsApp3DayFollowUpMessage);
+}
+
+/** Builds a direct https://wa.me URL pre-filled with the Day 7+ breakup final nudge. */
+export function buildWhatsAppBreakupUrl(rawLead) {
+  return buildEncodedWhatsAppUrl(rawLead, generateWhatsAppBreakupMessage);
+}
+
+/** Builds a cross-channel WhatsApp double-tap URL for email leads that also have a mobile number. */
+export function buildWhatsAppCrossTouchUrl(rawLead) {
+  return buildEncodedWhatsAppUrl(rawLead, generateWhatsAppCrossTouchMessage);
+}
+
+/** Builds a hot-lead WhatsApp strike URL for prospects showing high engagement. */
+export function buildWhatsAppHotLeadUrl(rawLead) {
+  return buildEncodedWhatsAppUrl(rawLead, generateWhatsAppHotLeadMessage);
+}
+
+export const DEAL_STAGES = [
+  { id: "contacted", label: "Contacted", defaultValue: 150000 },
+  { id: "replied", label: "Replied / Warm", defaultValue: 180000 },
+  { id: "proposal_sent", label: "Draft / Proposal Sent", defaultValue: 200000 },
+  { id: "negotiating", label: "Negotiating", defaultValue: 250000 },
+  { id: "won", label: "Won / Paid", defaultValue: 250000 },
+  { id: "lost", label: "Closed / Lost", defaultValue: 0 },
+];
+
+export const OBJECTION_PLAYBOOK = [
+  {
+    id: "price",
+    objection: "\"How much does it cost?\"",
+    angle: "Value-Anchor + Preview Before Balance",
+    reply:
+      "Great question! For {{biz}}, our complete mobile-ready launch package in {{city}} is between ₦150,000 and ₦250,000 depending on pages and booking features — that includes custom branding, Google Maps alignment, 1-click WhatsApp quote routing, and live deployment in 3–5 business days.\n\nBest part: send over your logo or 3 photos first so we customize your preview before you commit to payment. Would you prefer our Starter Launch (₦150k) or Full Business Showcase (₦250k)?",
+  },
+  {
+    id: "instagram",
+    objection: "\"We already get customers on Instagram / WhatsApp.\"",
+    angle: "Capture Google Searchers + High-Ticket Trust",
+    reply:
+      "Instagram is great for engagement, and this works alongside it — not instead of it. When high-paying clients in {{city}} search Google for {{niche}} providers, Instagram pages rarely convert as cleanly as an owned website with verified trust cues and instant WhatsApp routing.\n\nThink of it as a 24/7 digital office that sends Google searchers straight into your existing WhatsApp.",
+  },
+  {
+    id: "partner",
+    objection: "\"Send a proposal / I need to discuss with my partner.\"",
+    angle: "Micro-Summary + 48-Hour Anchor",
+    reply:
+      "Completely understood! To make your discussion with your partner easy:\n• Turnaround: 3–5 business days\n• Scope: Custom {{niche}} layout for {{biz}}, mobile optimization, SEO setup, and 1-click WhatsApp leads\n• Next step: Zero-risk customized preview first\n\nI'll check back briefly in 48 hours to answer any questions from your team.",
+  },
+  {
+    id: "budget",
+    objection: "\"Budget is tight right now / Can you discount?\"",
+    angle: "Milestone Split + Starter Scope",
+    reply:
+      "I hear you — cashflow timing matters. We can start {{biz}} on our lean Starter Launch (₦120,000) split into two milestones: 50% after you approve the live customized draft, and 50% only when the final site goes live on your domain.\n\nThat way you see real value before paying the balance and start generating WhatsApp inquiries immediately.",
+  },
+  {
+    id: "later",
+    objection: "\"Not now, maybe next month.\"",
+    angle: "Polite Park + Competitor Urgency",
+    reply:
+      "No problem at all! Let's touch base next month. Just keep in mind we only partner with 2–3 competing {{niche}} businesses per district in {{city}}, so whenever you want us to pull together a quick draft for {{biz}}, just message me here.",
+  },
+];
+
+/** Replaces {{biz}}, {{city}}, and {{niche}} placeholders inside an objection script for a specific lead. */
+export function formatObjectionReply(template = "", rawLead = null) {
+  const lead = rawLead ? normalizeLead(rawLead) : { business_name: "your business", city: "your city", niche: "service" };
+  const nicheLabel = getNicheDisplayLabel(lead.niche);
+  return String(template || "")
+    .replace(/\{\{biz\}\}/g, lead.business_name || "your business")
+    .replace(/\{\{city\}\}/g, lead.city || "Nigeria")
+    .replace(/\{\{niche\}\}/g, nicheLabel || "business");
 }
 
 /** Calculates days elapsed since a timestamp string and whether a 3-day follow-up is due. */

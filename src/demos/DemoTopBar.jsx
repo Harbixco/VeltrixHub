@@ -85,7 +85,21 @@ export default function DemoTopBar({ demoName = 'Client Template Demo' }) {
     };
   }, []);
 
-  const whatsappMsg = encodeURIComponent('Hello Veltrix Hub, I saw the ' + demoName + ' demo and I am interested in a website like this for my business.');
+  const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
+  const customBiz = searchParams ? (searchParams.get('biz') || '').trim() : '';
+  const customCity = searchParams ? (searchParams.get('city') || '').trim() : '';
+
+  useEffect(() => {
+    if (customBiz && typeof document !== 'undefined') {
+      document.title = `${customBiz}${customCity ? ` (${customCity})` : ''} — Custom Website Preview | Veltrix Hub`;
+    }
+  }, [customBiz, customCity]);
+
+  const whatsappMsg = encodeURIComponent(
+    customBiz
+      ? `Hello Veltrix Hub, I just reviewed the custom website preview prepared for ${customBiz}${customCity ? ` (${customCity})` : ''} and I'd like to launch this for our business.`
+      : `Hello Veltrix Hub, I saw the ${demoName} demo and I am interested in a website like this for my business.`
+  );
 
   return (
     <aside 
@@ -94,7 +108,7 @@ export default function DemoTopBar({ demoName = 'Client Template Demo' }) {
       aria-label="Demo template banner"
     >
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 min-w-0">
           <a
             href="/"
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-semibold text-xs border border-slate-700 shadow-sm transition-all duration-200 active:scale-95 shrink-0"
@@ -103,22 +117,32 @@ export default function DemoTopBar({ demoName = 'Client Template Demo' }) {
             <FiArrowLeft className="w-3.5 h-3.5" />
             <span>Home</span>
           </a>
-          <a
-            href="/templates"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 hover:text-white font-semibold text-xs border border-blue-500/30 shadow-sm transition-all duration-200 active:scale-95 shrink-0"
-            aria-label="Browse All Industry Templates"
-          >
-            <span>All Templates (18)</span>
-          </a>
+          {!customBiz && (
+            <a
+              href="/templates"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 hover:text-white font-semibold text-xs border border-blue-500/30 shadow-sm transition-all duration-200 active:scale-95 shrink-0"
+              aria-label="Browse All Industry Templates"
+            >
+              <span>All Templates (18)</span>
+            </a>
+          )}
         </div>
 
-        <div className="hidden md:flex items-center gap-2 text-xs text-slate-300">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-          <span>Live Demo:</span>
-          <strong className="text-white font-semibold">{demoName}</strong>
+        <div className="flex items-center gap-2 text-xs text-slate-300 min-w-0 truncate">
+          <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+          {customBiz ? (
+            <span className="truncate">
+              Prepared for <strong className="text-white font-semibold">{customBiz}</strong>
+              {customCity ? <span className="hidden sm:inline text-cyan-300"> ({customCity})</span> : null}
+            </span>
+          ) : (
+            <span className="hidden md:inline">
+              Live Demo: <strong className="text-white font-semibold">{demoName}</strong>
+            </span>
+          )}
         </div>
 
-        <div className="flex items-center gap-2 sm:gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <a
             href={'https://wa.me/2348087098270?text=' + whatsappMsg}
             target="_blank"
@@ -126,7 +150,7 @@ export default function DemoTopBar({ demoName = 'Client Template Demo' }) {
             className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-xs sm:text-sm shadow-md hover:shadow-lg transition-all duration-200 active:scale-95 shrink-0"
           >
             <FaWhatsapp className="w-4 h-4 text-white" />
-            <span>Chat on WhatsApp</span>
+            <span>{customBiz ? 'Claim & Customize' : 'Chat on WhatsApp'}</span>
           </a>
         </div>
       </div>

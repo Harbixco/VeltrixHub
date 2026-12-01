@@ -30,6 +30,7 @@ import TechGadgetsPage, {
 } from "./demos/Tech-Gadgets";
 import FloatingWhatsApp from "./components/FloatingWhatsApp";
 import AIChatWidget from "./components/AIChatWidget";
+import DemoPersonalizationBanner from "./components/DemoPersonalizationBanner";
 
 // ─── 15 Industry Client Demo Templates ─────────────────────────────
 import PlumbingServices from "./demos/plumbing-services/PlumbingServices";
@@ -231,6 +232,7 @@ function AppLayout() {
   return (
     <div className="min-h-screen flex flex-col">
       {!hideChrome && <Navbar />}
+      {isDemo && <DemoPersonalizationBanner />}
       <main className="flex-1">
         <AnimatedRoutes />
       </main>

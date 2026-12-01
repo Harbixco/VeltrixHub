@@ -207,7 +207,7 @@ export default async function handler(req, res) {
       const waDocs = await db
         .collection(LEADS_COLLECTION)
         .find({
-          status: { $in: ["whatsapp_ready", "whatsapp_sent", "whatsapp_followup_sent"] },
+          status: { $in: ["whatsapp_ready", "whatsapp_sent", "whatsapp_followup_sent", "whatsapp_breakup_sent"] },
           whatsapp_digits: { $exists: true, $nin: ["", null] },
           city: { $nin: nonNgRegexes },
         })
@@ -242,6 +242,11 @@ export default async function handler(req, res) {
           status: doc.status || "whatsapp_ready",
           whatsapp_sent_at: doc.whatsapp_sent_at || "",
           whatsapp_followup_sent_at: doc.whatsapp_followup_sent_at || "",
+          whatsapp_breakup_sent_at: doc.whatsapp_breakup_sent_at || "",
+          deal_stage: doc.deal_stage || (doc.status === "whatsapp_sent" || doc.status === "whatsapp_followup_sent" ? "contacted" : ""),
+          deal_value: doc.deal_value || 0,
+          deal_notes: doc.deal_notes || "",
+          deal_updated_at: doc.deal_updated_at || "",
           updatedAt: doc.updatedAt || "",
         };
       });
@@ -302,6 +307,14 @@ export default async function handler(req, res) {
             hasWebsite: doc.hasWebsite,
             is_deliverable: doc.is_deliverable,
             status: doc.status || "pending",
+            first_sent_at: doc.first_sent_at || "",
+            followup_sent_at: doc.followup_sent_at || "",
+            breakup_sent_at: doc.breakup_sent_at || "",
+            replied_at: doc.replied_at || "",
+            deal_stage: doc.deal_stage || "",
+            deal_value: doc.deal_value || 0,
+            deal_notes: doc.deal_notes || "",
+            deal_updated_at: doc.deal_updated_at || "",
             sent_at: doc.sent_at || "",
             sent_by: doc.sent_by || "",
             source: doc.source || "MongoDB Atlas",
