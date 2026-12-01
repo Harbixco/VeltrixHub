@@ -1,4 +1,4 @@
-import { useDemoClient } from "../../../utils/demoPersonalization";
+import { useDemoClient, getHeaderLogoStyle } from "../../../utils/demoPersonalization";
 
 export default function PerfumeLogo({
   variant = "dark", // "dark" (for light backgrounds) | "light" (for deep plum backgrounds)
@@ -7,6 +7,7 @@ export default function PerfumeLogo({
 }) {
   const client = useDemoClient();
   const isLight = variant === "light";
+  const headerLogoStyle = client.isPersonalized ? getHeaderLogoStyle(client.businessName) : null;
   const words = client.isPersonalized ? client.businessName.split(/\s+/).filter(Boolean) : [];
   const firstPart = words.length > 1 ? words.slice(0, -1).join(" ") : client.businessName || "Aura";
   const secondPart = words.length > 1 ? words[words.length - 1] : "";
@@ -77,7 +78,9 @@ export default function PerfumeLogo({
       <div className="flex flex-col">
         {client.isPersonalized ? (
           <span
-            className={`font-serif font-black ${titleSizes[size]} tracking-[0.03em] leading-none transition-colors ${
+            style={headerLogoStyle || undefined}
+            title={client.businessName}
+            className={`font-serif font-black ${titleSizes[size]} tracking-[0.03em] leading-none transition-colors whitespace-nowrap ${
               isLight ? "text-[#FFF5F3]" : "text-[#231819]"
             }`}
           >

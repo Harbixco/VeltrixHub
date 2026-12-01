@@ -7,6 +7,7 @@ import {
   Menu,
 } from "lucide-react";
 import { formatNaira } from "../utils/helpers";
+import { useDemoClient, getHeaderLogoStyle } from "../../../utils/demoPersonalization";
 
 export default function Navbar({
   activeCategoryPage,
@@ -28,6 +29,8 @@ export default function Navbar({
   openModal,
   showToast,
 }) {
+  const client = useDemoClient();
+  const headerLogoStyle = client.isPersonalized ? getHeaderLogoStyle(client.businessName) : null;
   return (
     <header className="bg-white/95 backdrop-blur-md border-b border-[#f1e9df] sticky top-0 z-40 shadow-xs transition-all">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2.5 sm:py-3 flex items-center justify-between gap-3 sm:gap-4">
@@ -46,8 +49,12 @@ export default function Navbar({
             <ShoppingBag size={15} />
           </div>
           <div className="flex flex-col">
-            <span className="font-black text-base sm:text-lg tracking-tight text-[#111827] leading-none">
-              Atelier Veltrix
+            <span
+              style={headerLogoStyle || undefined}
+              title={client.isPersonalized ? client.businessName : "Atelier Veltrix"}
+              className="font-black text-base sm:text-lg tracking-tight text-[#111827] leading-none whitespace-nowrap"
+            >
+              {client.isPersonalized ? client.businessName : "Atelier Veltrix"}
             </span>
             <span className="text-[8.5px] sm:text-[9px] font-medium text-[#e85d04] tracking-tight mt-0.5 leading-none whitespace-nowrap">
               Haute Prêt-à-Porter & Bespoke

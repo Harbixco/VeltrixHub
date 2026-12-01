@@ -118,14 +118,56 @@ export function useDemoClient() {
 const COMPOUND_BRAND_RE =
   /Veltrix\s+Hub\s+(?:Precision\s+Auto\s+Care(?:\s+demo)?|Auto\s+Repair|Auto\s+Care|Auto|Cleaning\s+Services|Cleaning|General\s+Contractor\s*&\s*Construction|Construction|Dental|Electrical\s+Contractors|Electrical|Flooring\s*&\s*Refinishing|Flooring\s+Specialists|Flooring\s+Project|Flooring|Landscaping\s*&\s*Grounds\s+Care|Landscaping\s*&\s*Outdoor\s+Living|Landscaping\s+Project|Landscaping|Locksmith\s*&\s*Security\s+Services|Master\s+Locksmiths|Locksmith\s+Project|Locksmith|Painting\s+Contractors|Painting|Personal\s+Injury\s+Counsel|Pest\s+Control\s*&\s*Extermination|Defense|Protocol|Pressure\s+Washing\s*&\s*Exterior\s+Cleaning|Pressure|Towing\s*&\s*Roadside\s+Assistance|Towing|Professional\s+Tree\s+Removal\s*&\s*Care|Tree\s+Care|Demo\s+Template|Demo|Main\s+Platform|Main\s+Site|Dispatch|WhatsApp)/gi;
 
+/** Returns responsive font-size token for long business names inside compact navbars. */
+export function getHeaderLogoStyle(businessName = "") {
+  const len = String(businessName || "").trim().length;
+  if (len <= 16) return null;
+  if (len <= 22) {
+    return { fontSize: "15px", letterSpacing: "-0.02em", whiteSpace: "nowrap", lineHeight: "1.15" };
+  }
+  if (len <= 30) {
+    return { fontSize: "13px", letterSpacing: "-0.02em", whiteSpace: "nowrap", lineHeight: "1.15" };
+  }
+  if (len <= 40) {
+    return {
+      fontSize: "11.5px",
+      letterSpacing: "-0.025em",
+      whiteSpace: "nowrap",
+      lineHeight: "1.15",
+      maxWidth: "245px",
+      overflow: "hidden",
+      textOverflow: "ellipsis",
+      display: "inline-block",
+    };
+  }
+  return {
+    fontSize: "10.5px",
+    letterSpacing: "-0.025em",
+    whiteSpace: "nowrap",
+    lineHeight: "1.15",
+    maxWidth: "235px",
+    overflow: "hidden",
+    textOverflow: "ellipsis",
+    display: "inline-block",
+  };
+}
+
+/** Concise label for "Why <Brand>" nav items when full company name would crowd the header. */
+export function getCompactWhyLabel(businessName = "") {
+  const clean = String(businessName || "").trim();
+  if (!clean || clean.length <= 16) return `Why ${clean || "Us"}`;
+  return "Why Us";
+}
+
 /**
  * Replaces hardcoded demo agency placeholders in text nodes with the prospect's real details.
  * Ordered longest-first so niche nouns do not double up with client business names.
  */
-export function personalizeClientText(rawText, client) {
+export function personalizeClientText(rawText, client, options = {}) {
   if (!rawText || !client?.isPersonalized) return rawText;
   let text = String(rawText);
   const { businessName, city, displayEmail, displayPhone, domain } = client;
+  const inHeaderNav = Boolean(options.inHeaderNav);
 
   text = text.replace(/info@veltrixhub\.ng(?:\s+Hubhq\.com)?/gi, displayEmail);
   text = text.replace(
@@ -137,8 +179,14 @@ export function personalizeClientText(rawText, client) {
     /Veltrix Hub is an elite American/gi,
     `${businessName} is a trusted${city ? ` ${city}` : " Nigerian"}`
   );
-  text = text.replace(/Why Drivers Choose Veltrix Hub Auto/gi, `Why Drivers Choose ${businessName}`);
-  text = text.replace(/Why Veltrix Hub/gi, `Why ${businessName}`);
+  text = text.replace(
+    /Why Drivers Choose Veltrix Hub Auto/gi,
+    inHeaderNav && businessName.length > 16 ? "Why Choose Us" : `Why Drivers Choose ${businessName}`
+  );
+  text = text.replace(
+    /Why Veltrix Hub/gi,
+    inHeaderNav ? getCompactWhyLabel(businessName) : `Why ${businessName}`
+  );
   text = text.replace(/Veltrix Hub creates professional websites[^.]*\./gi, `${businessName} delivers reliable service across ${city || "Nigeria"}.`);
 
   text = text.replace(/ProFlow Plumbing Services|ProFlow Plumbing|ProFlow/gi, businessName);

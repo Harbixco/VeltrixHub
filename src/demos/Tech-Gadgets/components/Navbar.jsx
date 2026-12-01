@@ -9,11 +9,12 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTechGadgets } from "../context/TechGadgetsContext";
-import { useDemoClient } from "../../../utils/demoPersonalization";
+import { useDemoClient, getHeaderLogoStyle } from "../../../utils/demoPersonalization";
 
 export default function Navbar() {
   const location = useLocation();
   const client = useDemoClient();
+  const headerLogoStyle = client.isPersonalized ? getHeaderLogoStyle(client.businessName) : null;
   const { totalCartCount, setIsCartOpen } = useTechGadgets();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isSearchActive, setIsSearchActive] = useState(false);
@@ -55,7 +56,11 @@ export default function Navbar() {
           <div className="flex flex-col">
             {client.isPersonalized ? (
               <>
-                <div className="flex items-center text-lg sm:text-xl font-black tracking-tight text-gray-900 leading-none truncate max-w-[200px] sm:max-w-[260px]">
+                <div
+                  style={headerLogoStyle || undefined}
+                  title={client.businessName}
+                  className="flex items-center text-lg sm:text-xl font-black tracking-tight text-gray-900 leading-none truncate max-w-[200px] sm:max-w-[240px]"
+                >
                   <span>{client.businessName}</span>
                 </div>
                 <span className="text-[7.5px] font-bold text-gray-400 tracking-[0.14em] uppercase mt-0.5 leading-none">
