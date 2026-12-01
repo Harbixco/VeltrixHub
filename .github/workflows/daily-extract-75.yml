@@ -9,14 +9,14 @@ on:
 jobs:
   extract-daily-leads:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - name: Run Batched Nigerian Lead Extraction until 75 Pending Email Leads Ready
         run: |
           node - <<'EOF'
           const BASE = "https://www.veltrixhub.ng/api/extract";
           const TARGET_PENDING = 75;
-          const MAX_CALLS = 18;
+          const MAX_CALLS = 45;
           const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
           async function getPendingCount() {

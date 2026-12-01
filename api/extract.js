@@ -460,7 +460,7 @@ export default async function handler(req, res) {
   const targetStateParam = req.query.state || req.body?.state || req.query.city || req.body?.city || null;
   const isDailyAuto = reqMode === "daily" || req.query.auto === "true";
   const startTime = Date.now();
-  const TIME_BUDGET_MS = 9500; // Keep well under Vercel serverless timeout
+  const TIME_BUDGET_MS = 6200; // Leave generous buffer under Vercel's 10s limit so cursor always saves cleanly
 
   try {
     let db = null;
@@ -679,7 +679,7 @@ export default async function handler(req, res) {
 
               let queryHits = 0;
               for (const item of audited) {
-                if (newlyExtracted.length >= targetCount) break;
+                if (newlyExtracted.length >= targetCount || Date.now() - startTime >= TIME_BUDGET_MS + 1500) break;
                 if (!item.audit.isQualified || item.emails.length === 0) continue;
 
                 const bizName = item.p.displayName.text.trim();
