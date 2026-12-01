@@ -828,8 +828,8 @@ export function generateFollowUpContent(rawLead, sender = { name: "Kayode | Velt
 
   const contextLine =
     pitchTrack === "outdated_website"
-      ? `I wanted to follow up briefly on the redesign & WhatsApp lead-capture demo we shared for ${businessName} in ${city}.`
-      : `I wanted to follow up briefly on my note last week regarding ${businessName}'s customer website in ${city}.`;
+      ? `I wanted to follow up briefly on the redesign & WhatsApp lead-capture demo we shared for ${businessName} in ${city} a few days ago.`
+      : `I wanted to follow up briefly on my note a few days ago regarding ${businessName}'s customer website in ${city}.`;
 
   const plainText = `${greeting}
 
@@ -958,6 +958,29 @@ export function generateWhatsAppFollowUpDemoMessage(rawLead) {
   ].join("\n");
 }
 
+/** Generates the Step 3 WhatsApp 3-day follow-up reminder message. */
+export function generateWhatsApp3DayFollowUpMessage(rawLead) {
+  const lead = normalizeLead(rawLead);
+  const nicheSlug = normalizeNicheSlug(lead.niche || lead.industry) || lead.niche || "fashion";
+  const nicheLabel = getNicheDisplayLabel(nicheSlug);
+  const demoUrl = lead.demo_url && lead.demo_url.startsWith("http")
+    ? lead.demo_url
+    : `https://veltrixhub.ng/${nicheSlug}`;
+
+  return [
+    `Hello ${lead.business_name},`,
+    "",
+    `Following up on my message a few days ago about helping your ${nicheLabel} business in ${lead.city} get more direct WhatsApp customers online.`,
+    "",
+    `Did you get a chance to check out the sample mobile page? Here is the link again in case it got buried:`,
+    demoUrl,
+    "",
+    `Let me know if you'd like us to customize a version with your business details this week.`,
+    "",
+    `Kayode | Veltrix Hub`,
+  ].join("\n");
+}
+
 function buildEncodedWhatsAppUrl(rawLead, messageBuilder) {
   const phoneInfo = formatNigerianWhatsApp(
     rawLead?.whatsapp_number || rawLead?.whatsapp_digits || rawLead?.phone || ""
@@ -974,5 +997,27 @@ export function buildWhatsAppPitchUrl(rawLead) {
 /** Builds a direct https://wa.me URL pre-filled with Step 2 (live demo URL) for replied prospects. */
 export function buildWhatsAppFollowUpUrl(rawLead) {
   return buildEncodedWhatsAppUrl(rawLead, generateWhatsAppFollowUpDemoMessage);
+}
+
+/** Builds a direct https://wa.me URL pre-filled with Step 3 (3-day follow-up reminder). */
+export function buildWhatsApp3DayFollowUpUrl(rawLead) {
+  return buildEncodedWhatsAppUrl(rawLead, generateWhatsApp3DayFollowUpMessage);
+}
+
+/** Calculates days elapsed since a timestamp string and whether a 3-day follow-up is due. */
+export function getFollowUpElapsedInfo(timestampStr, thresholdDays = 3) {
+  if (!timestampStr) return { daysAgo: 0, isDue: false, timestampMs: 0 };
+  const normalized = String(timestampStr).trim().includes("T")
+    ? String(timestampStr).trim()
+    : String(timestampStr).trim().replace(" ", "T") + "Z";
+  const ms = new Date(normalized).getTime();
+  if (Number.isNaN(ms)) return { daysAgo: 0, isDue: false, timestampMs: 0 };
+  const diffMs = Math.max(0, Date.now() - ms);
+  const daysAgo = Math.floor(diffMs / (24 * 60 * 60 * 1000));
+  return {
+    daysAgo,
+    isDue: diffMs >= thresholdDays * 24 * 60 * 60 * 1000,
+    timestampMs: ms,
+  };
 }
 

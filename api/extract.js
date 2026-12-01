@@ -12,6 +12,8 @@ import {
   classifyLeadPitchTrack,
   buildWhatsAppPitchUrl,
   buildWhatsAppFollowUpUrl,
+  buildWhatsApp3DayFollowUpUrl,
+  formatNigerianWhatsApp,
   normalizeLead,
   NIGERIAN_STATES,
   EXTRACTION_NICHES,
@@ -205,7 +207,7 @@ export default async function handler(req, res) {
       const waDocs = await db
         .collection(LEADS_COLLECTION)
         .find({
-          status: { $in: ["whatsapp_ready", "whatsapp_sent"] },
+          status: { $in: ["whatsapp_ready", "whatsapp_sent", "whatsapp_followup_sent"] },
           whatsapp_digits: { $exists: true, $nin: ["", null] },
           city: { $nin: nonNgRegexes },
         })
@@ -222,6 +224,7 @@ export default async function handler(req, res) {
         };
         const waLink = buildWhatsAppPitchUrl(waLead);
         const waDemoLink = buildWhatsAppFollowUpUrl(waLead);
+        const waFollowupLink = buildWhatsApp3DayFollowUpUrl(waLead);
         return {
           id: doc._id?.toString() || doc.whatsapp_digits,
           business_name: norm.business_name,
@@ -232,11 +235,14 @@ export default async function handler(req, res) {
           whatsapp_digits: doc.whatsapp_digits,
           wa_link: waLink,
           wa_demo_link: waDemoLink,
+          wa_followup_link: waFollowupLink,
           demo_url: norm.demo_url,
           audit_status: doc.audit_status || "No Website Listed",
           address: doc.address || "",
           status: doc.status || "whatsapp_ready",
           whatsapp_sent_at: doc.whatsapp_sent_at || "",
+          whatsapp_followup_sent_at: doc.whatsapp_followup_sent_at || "",
+          updatedAt: doc.updatedAt || "",
         };
       });
 
@@ -268,7 +274,7 @@ export default async function handler(req, res) {
             city: { $nin: nonNgRegexes },
           })
           .sort({ createdAt: -1 })
-          .limit(500)
+          .limit(1000)
           .toArray();
 
         for (const doc of mongoLeads) {
@@ -479,13 +485,15 @@ export default async function handler(req, res) {
       }
     }
 
-    // Load existing emails to prevent duplicates
+    // Load existing emails & WhatsApp digits to prevent duplicates
     const existingEmails = new Set();
+    const existingWaDigits = new Set();
     if (leadsCol) {
       try {
-        const existingDocs = await leadsCol.find({}, { projection: { email: 1 } }).toArray();
+        const existingDocs = await leadsCol.find({}, { projection: { email: 1, whatsapp_digits: 1 } }).toArray();
         for (const d of existingDocs) {
           if (d.email) existingEmails.add(d.email.toLowerCase().trim());
+          if (d.whatsapp_digits) existingWaDigits.add(String(d.whatsapp_digits).trim());
         }
       } catch (colErr) {
         console.warn("Notice reading existing docs:", colErr.message);
@@ -582,18 +590,70 @@ export default async function handler(req, res) {
 
             if (placesResp.ok) {
               const placesData = await placesResp.json();
-              const candidatePlaces = (placesData.places || []).filter((p) => {
+              const allNgPlaces = (placesData.places || []).filter((p) => {
                 const bizName = p.displayName?.text?.trim();
                 const website = p.websiteUri || "";
                 const address = p.formattedAddress || "";
                 const phone = p.nationalPhoneNumber || "";
                 return (
                   bizName &&
-                  website &&
                   isNigerianPlace(address, phone, stateEntry.city) &&
                   !isEnterpriseOrSkipLead(bizName, "", website, "Google Places")
                 );
               });
+
+              // Rule A: No-Website (or Social/Business.site only) -> Save to WhatsApp queue
+              for (const p of allNgPlaces) {
+                const website = (p.websiteUri || "").trim();
+                const hasRealSite = Boolean(website && !isSocialOrDirectoryUrl(website) && !/\.business\.site/i.test(website));
+                if (hasRealSite) continue;
+                const phoneInfo = formatNigerianWhatsApp(p.nationalPhoneNumber || "");
+                if (!phoneInfo || existingWaDigits.has(phoneInfo.waDigits)) continue;
+
+                existingWaDigits.add(phoneInfo.waDigits);
+                const bizName = p.displayName.text.trim();
+                const address = p.formattedAddress || "";
+                const locResolved = detectNigerianLocation(address, stateEntry);
+                const nowIso = new Date().toISOString();
+                const waDoc = {
+                  business_name: bizName,
+                  businessName: bizName,
+                  contact_name: "Team",
+                  phone: phoneInfo.display,
+                  whatsapp_number: phoneInfo.display,
+                  whatsapp_digits: phoneInfo.waDigits,
+                  niche: nicheKey,
+                  industry: nicheKey,
+                  city: locResolved.city,
+                  state: locResolved.state,
+                  country: "Nigeria",
+                  address,
+                  demo_url: nicheInfo.demo_url,
+                  website_url: website,
+                  hasWebsite: false,
+                  pitch_track: "no_website",
+                  audit_status: website ? "Social/Directory Link Only" : "No Website Listed",
+                  status: "whatsapp_ready",
+                  is_deliverable: false,
+                  source: "Google Places (No Website - WhatsApp Ready)",
+                  createdAt: nowIso,
+                  updatedAt: nowIso,
+                };
+                if (leadsCol) {
+                  try {
+                    await leadsCol.updateOne(
+                      { whatsapp_digits: phoneInfo.waDigits },
+                      { $setOnInsert: waDoc },
+                      { upsert: true }
+                    );
+                  } catch {
+                    // Safe
+                  }
+                }
+              }
+
+              // Rule B: Poor/Outdated Website -> Audit & scrape MX-verified emails for Email queue
+              const candidatePlaces = allNgPlaces.filter((p) => Boolean(p.websiteUri));
 
               // Audit & scrape candidates concurrently within budget
               const audited = await Promise.all(

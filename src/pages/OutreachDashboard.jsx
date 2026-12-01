@@ -5,6 +5,9 @@ import {
   generatePitchContent,
   buildWhatsAppPitchUrl,
   buildWhatsAppFollowUpUrl,
+  buildWhatsApp3DayFollowUpUrl,
+  getFollowUpElapsedInfo,
+  cleanEmail,
   NIGERIAN_STATES,
 } from "../../api/_outreachCore.js";
 import { FaWhatsapp } from "react-icons/fa";
@@ -229,6 +232,9 @@ export default function OutreachDashboard() {
   const [copiedCmd, setCopiedCmd] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
   const [showManualCommands, setShowManualCommands] = useState(false);
+  const [followUpChannelFilter, setFollowUpChannelFilter] = useState("all");
+  const [followUpStageFilter, setFollowUpStageFilter] = useState("due");
+  const [sendingFollowUpId, setSendingFollowUpId] = useState("");
 
   // Tracking metrics
   const [trackingSummary, setTrackingSummary] = useState({
@@ -355,9 +361,25 @@ export default function OutreachDashboard() {
   };
 
   const handleMarkWhatsappStatus = async (lead, nextStatus) => {
-    const mode = nextStatus === "whatsapp_sent" ? "mark_whatsapp_sent" : "mark_whatsapp_ready";
+    const mode =
+      nextStatus === "whatsapp_followup_sent"
+        ? "mark_whatsapp_followup_sent"
+        : nextStatus === "whatsapp_sent"
+          ? "mark_whatsapp_sent"
+          : "mark_whatsapp_ready";
+    const nowIso = new Date().toISOString();
     setWhatsappLeads((prev) =>
-      prev.map((item) => (item.whatsapp_digits === lead.whatsapp_digits ? { ...item, status: nextStatus } : item))
+      prev.map((item) =>
+        item.whatsapp_digits === lead.whatsapp_digits
+          ? {
+              ...item,
+              status: nextStatus,
+              whatsapp_sent_at: nextStatus === "whatsapp_sent" ? nowIso : nextStatus === "whatsapp_ready" ? "" : item.whatsapp_sent_at,
+              whatsapp_followup_sent_at: nextStatus === "whatsapp_followup_sent" ? nowIso : nextStatus === "whatsapp_ready" ? "" : item.whatsapp_followup_sent_at,
+              updatedAt: nowIso,
+            }
+          : item
+      )
     );
     try {
       await fetch(getApiUrl("/api/dispatch"), {
@@ -367,6 +389,44 @@ export default function OutreachDashboard() {
       });
     } catch (err) {
       console.warn("Notice updating WhatsApp status:", err);
+    }
+  };
+
+  const handleSingleEmailFollowUp = async (lead) => {
+    if (!lead?.email || sendingFollowUpId) return;
+    setSendingFollowUpId(lead.email);
+    setDispatchAlert(null);
+    try {
+      const res = await fetch(getApiUrl("/api/dispatch"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "followup",
+          targetEmail: lead.email,
+          batchSize: 1,
+        }),
+      });
+      const data = await res.json();
+      if (data.success) {
+        setDispatchAlert({
+          type: "success",
+          message: `3-day follow-up email dispatched to ${lead.business_name} (${lead.email}).`,
+        });
+        await fetchLeads();
+        await fetchDispatchStatus();
+      } else {
+        setDispatchAlert({
+          type: "error",
+          message: data.error || `Failed to follow up ${lead.email}.`,
+        });
+      }
+    } catch (err) {
+      setDispatchAlert({
+        type: "error",
+        message: `Error sending follow-up: ${err.message}`,
+      });
+    } finally {
+      setSendingFollowUpId("");
     }
   };
 
@@ -905,9 +965,68 @@ export default function OutreachDashboard() {
       : "0.0";
 
   const emailPendingCount = leads.filter((l) => (l.status || "pending") === "pending").length;
-  const waReadyCount = whatsappLeads.filter((l) => l.status !== "whatsapp_sent").length;
-  const waSentCount = whatsappLeads.filter((l) => l.status === "whatsapp_sent").length;
+  const waReadyCount = whatsappLeads.filter((l) => l.status === "whatsapp_ready" || !l.status).length;
+  const waSentCount = whatsappLeads.filter((l) => l.status === "whatsapp_sent" || l.status === "whatsapp_followup_sent").length;
   const totalDatabaseLeads = leads.length + whatsappLeads.length;
+
+  // 3-Day Follow-Up Reminder Datasets (Email + WhatsApp)
+  const emailFollowUpRows = leads
+    .filter((l) => ["sent", "followup_sent", "replied"].includes(l.status) && cleanEmail(l.email))
+    .map((l) => {
+      const ts = l.first_sent_at || l.sent_at || "";
+      const elapsed = getFollowUpElapsedInfo(ts, 3);
+      return {
+        ...l,
+        channel: "email",
+        sentTimestamp: ts,
+        daysAgo: elapsed.daysAgo,
+        timestampMs: elapsed.timestampMs,
+        isDue: l.status === "sent" && elapsed.isDue,
+        isFollowedUp: l.status === "followup_sent" || l.status === "replied",
+      };
+    });
+
+  const waFollowUpRows = whatsappLeads
+    .filter((l) => l.status === "whatsapp_sent" || l.status === "whatsapp_followup_sent")
+    .map((l) => {
+      const ts = l.whatsapp_sent_at || l.updatedAt || "";
+      const elapsed = getFollowUpElapsedInfo(ts, 3);
+      return {
+        ...l,
+        channel: "whatsapp",
+        sentTimestamp: ts,
+        daysAgo: elapsed.daysAgo,
+        timestampMs: elapsed.timestampMs,
+        isDue: l.status === "whatsapp_sent" && elapsed.isDue,
+        isFollowedUp: l.status === "whatsapp_followup_sent",
+      };
+    });
+
+  const dueEmailFollowUps = emailFollowUpRows.filter((r) => r.isDue);
+  const dueWaFollowUps = waFollowUpRows.filter((r) => r.isDue);
+  const totalFollowUpDueCount = dueEmailFollowUps.length + dueWaFollowUps.length;
+  const totalFollowedUpCount =
+    emailFollowUpRows.filter((r) => r.isFollowedUp).length +
+    waFollowUpRows.filter((r) => r.isFollowedUp).length;
+
+  const filteredFollowUpRows = [...waFollowUpRows, ...emailFollowUpRows]
+    .filter((row) => {
+      if (followUpChannelFilter !== "all" && row.channel !== followUpChannelFilter) return false;
+      if (followUpStageFilter === "due" && !row.isDue) return false;
+      if (followUpStageFilter === "upcoming" && (row.isDue || row.isFollowedUp)) return false;
+      if (followUpStageFilter === "followed" && !row.isFollowedUp) return false;
+      const q = searchTerm.toLowerCase();
+      if (q) {
+        const hit =
+          (row.business_name || "").toLowerCase().includes(q) ||
+          (row.email || "").toLowerCase().includes(q) ||
+          (row.whatsapp_number || "").toLowerCase().includes(q) ||
+          (row.city || "").toLowerCase().includes(q);
+        if (!hit) return false;
+      }
+      return true;
+    })
+    .sort((a, b) => b.daysAgo - a.daysAgo);
 
   const industryBreakdown = (() => {
     const counts = new Map();
@@ -932,6 +1051,7 @@ export default function OutreachDashboard() {
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "emails", label: "Emails", count: emailPendingCount, icon: Mail },
     { id: "whatsapp", label: "WhatsApp", count: waReadyCount, icon: FaWhatsapp },
+    { id: "followups", label: "Follow-Ups", count: totalFollowUpDueCount, icon: Clock },
     { id: "analytics", label: "Analytics", count: trackingSummary.unique_opened + responses.length, icon: BarChart3 },
     { id: "mailboxes", label: "Mailboxes", count: SENDERS.length, icon: Server },
   ];
@@ -983,6 +1103,10 @@ export default function OutreachDashboard() {
                   fetchDispatchStatus();
                 } else if (activeTab === "whatsapp") {
                   fetchWhatsappLeads();
+                } else if (activeTab === "followups") {
+                  fetchLeads();
+                  fetchWhatsappLeads();
+                  fetchDispatchStatus();
                 } else if (activeTab === "analytics") {
                   fetchTracking();
                   fetchResponses();
@@ -1018,7 +1142,7 @@ export default function OutreachDashboard() {
         {/* Hamburger Collapsible Tab Drawer */}
         {menuOpen && (
           <nav className="border-t border-slate-800 bg-[#0A1221] px-4 sm:px-6 lg:px-8 py-3 space-y-1.5">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 max-w-7xl mx-auto">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 max-w-7xl mx-auto">
               {dashboardTabs.map((tab) => {
                 const IconComp = tab.icon;
                 const isActive = activeTab === tab.id;
@@ -1096,6 +1220,31 @@ export default function OutreachDashboard() {
                 <p className="text-xs text-slate-400 mt-1">Daily lead extraction and batch window</p>
               </div>
             </div>
+
+            {totalFollowUpDueCount > 0 && (
+              <div className="p-4 sm:p-5 rounded-xl bg-amber-950/40 border border-amber-600/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center shrink-0">
+                    <Clock className="w-5 h-5 text-amber-400" />
+                  </div>
+                  <div>
+                    <h3 className="text-sm font-bold text-amber-200">
+                      3-Day Follow-Up Reminder: {totalFollowUpDueCount} Contacted Prospects Due
+                    </h3>
+                    <p className="text-xs text-amber-300/80 mt-0.5">
+                      {dueWaFollowUps.length} on WhatsApp and {dueEmailFollowUps.length} on Email were pitched 3+ days ago with no follow-up yet.
+                    </p>
+                  </div>
+                </div>
+                <button
+                  onClick={() => handleSelectTab("followups")}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition shadow-md shadow-amber-600/30 whitespace-nowrap active:scale-95"
+                >
+                  <Clock className="w-3.5 h-3.5" />
+                  <span>Open Follow-Ups ({totalFollowUpDueCount})</span>
+                </button>
+              </div>
+            )}
 
             {/* Industry Breakdown Matrix */}
             <div className="bg-slate-900/60 border border-slate-800 rounded-xl overflow-hidden">
@@ -1342,15 +1491,15 @@ export default function OutreachDashboard() {
             {/* Dispatch Action Buttons */}
             <div className="flex flex-wrap items-center gap-3">
               {/* Follow-up Button */}
-              {dispatchProgress.followUpDue > 0 && (
+              {dueEmailFollowUps.length > 0 && (
                 <button
                   onClick={() => handleStartDispatch("followup")}
                   disabled={isDispatching || dispatchRunning}
                   className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg text-xs font-bold text-amber-200 bg-amber-950/60 hover:bg-amber-900/80 border border-amber-600/60 transition shadow-lg active:scale-95 animate-pulse"
-                  title="Dispatch 7-day follow-up pitches to prospects who have not yet replied"
+                  title="Dispatch 3-day follow-up pitches to prospects who have not yet replied"
                 >
                   <Clock className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Send 7-Day Follow-Ups ({dispatchProgress.followUpDue})</span>
+                  <span>Send 3-Day Follow-Ups ({dueEmailFollowUps.length})</span>
                 </button>
               )}
 
@@ -1439,8 +1588,8 @@ export default function OutreachDashboard() {
             </div>
           )}
 
-          {/* 7-DAY FOLLOW-UP REMINDER BANNER */}
-          {dispatchProgress.followUpDue > 0 && (
+          {/* 3-DAY FOLLOW-UP REMINDER BANNER */}
+          {dueEmailFollowUps.length > 0 && (
             <div className="mt-6 p-4 rounded-xl bg-amber-950/40 border border-amber-600/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg">
               <div className="flex items-center gap-3">
                 <div className="w-9 h-9 rounded-lg bg-amber-500/20 border border-amber-500/30 flex items-center justify-center shrink-0">
@@ -1448,10 +1597,10 @@ export default function OutreachDashboard() {
                 </div>
                 <div>
                   <h3 className="text-sm font-bold text-amber-200">
-                    {dispatchProgress.followUpDue} Prospects Due for 7-Day Follow-Up
+                    {dueEmailFollowUps.length} Email Prospects Due for 3-Day Follow-Up
                   </h3>
                   <p className="text-xs text-amber-300/80 mt-0.5">
-                    These businesses were pitched over 7 days ago and have not replied yet. High-converting 7-day gentle reminder ready.
+                    These businesses were pitched over 3 days ago and have not replied yet. 3-day gentle reminder ready.
                   </p>
                 </div>
               </div>
@@ -1461,7 +1610,7 @@ export default function OutreachDashboard() {
                 className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition shadow-md shadow-amber-600/30 whitespace-nowrap active:scale-95"
               >
                 <Send className="w-3.5 h-3.5" />
-                <span>Dispatch Follow-Ups Now ({dispatchProgress.followUpDue})</span>
+                <span>Dispatch Follow-Ups Now ({dueEmailFollowUps.length})</span>
               </button>
             </div>
           )}
@@ -1930,6 +2079,270 @@ export default function OutreachDashboard() {
           </div>
         )}
 
+        {/* TAB 3B: 3-DAY FOLLOW-UP REMINDERS (EMAIL & WHATSAPP) */}
+        {activeTab === "followups" && (
+          <div className="space-y-6">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white flex items-center gap-2.5">
+                  <Clock className="w-7 h-7 text-amber-400" />
+                  <span>3-Day Follow-Up Reminders</span>
+                </h1>
+                <p className="mt-1 text-sm text-slate-400">
+                  Tracks prospects messaged on WhatsApp or Email 3+ days ago so none of your warm leads slip through the cracks.
+                </p>
+              </div>
+              {dueEmailFollowUps.length > 0 && (
+                <button
+                  onClick={() => handleStartDispatch("followup")}
+                  disabled={isDispatching || dispatchRunning}
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition shadow-lg shadow-amber-600/25 whitespace-nowrap active:scale-95"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>Dispatch Due Email Follow-Ups ({dueEmailFollowUps.length})</span>
+                </button>
+              )}
+            </div>
+
+            {dispatchAlert && (
+              <div
+                className={`p-3.5 rounded-xl border flex items-center justify-between text-xs shadow-lg ${
+                  dispatchAlert.type === "success"
+                    ? "bg-emerald-950/80 border-emerald-600/70 text-emerald-200"
+                    : "bg-rose-950/80 border-rose-600/70 text-rose-200"
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  {dispatchAlert.type === "success" ? (
+                    <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 text-rose-400 shrink-0" />
+                  )}
+                  <span className="font-medium">{dispatchAlert.message}</span>
+                </div>
+                <button
+                  onClick={() => setDispatchAlert(null)}
+                  className="text-slate-400 hover:text-white p-1 ml-2 shrink-0"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="bg-slate-900/80 border border-amber-600/40 rounded-xl p-5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-amber-300">
+                  Due Now (3+ Days)
+                </span>
+                <div className="text-2xl font-bold text-white mt-2">{totalFollowUpDueCount}</div>
+                <p className="text-xs text-slate-400 mt-1">Ready for follow-up across all channels</p>
+              </div>
+              <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
+                  WhatsApp Due
+                </span>
+                <div className="text-2xl font-bold text-emerald-300 mt-2">{dueWaFollowUps.length}</div>
+                <p className="text-xs text-slate-400 mt-1">Pitched 3+ days ago on WhatsApp</p>
+              </div>
+              <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-blue-400">
+                  Email Due
+                </span>
+                <div className="text-2xl font-bold text-blue-300 mt-2">{dueEmailFollowUps.length}</div>
+                <p className="text-xs text-slate-400 mt-1">Pitched 3+ days ago via Zoho SMTP</p>
+              </div>
+              <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  Already Followed Up
+                </span>
+                <div className="text-2xl font-bold text-white mt-2">{totalFollowedUpCount}</div>
+                <p className="text-xs text-slate-400 mt-1">Completed second touchpoints</p>
+              </div>
+            </div>
+
+            <div className="bg-slate-900/60 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
+              <div className="p-5 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                <div>
+                  <h3 className="text-lg font-bold text-white">
+                    Follow-Up Reminder Queue ({filteredFollowUpRows.length})
+                  </h3>
+                  <p className="text-xs text-slate-400 mt-0.5">
+                    Filter by channel or reminder stage to send quick 3-day follow-ups on WhatsApp or Email.
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <select
+                    value={followUpChannelFilter}
+                    onChange={(e) => setFollowUpChannelFilter(e.target.value)}
+                    className="py-1.5 px-3 bg-slate-950 border border-slate-800 rounded-lg text-xs font-semibold text-slate-200 focus:outline-none focus:border-blue-500"
+                  >
+                    <option value="all">All Channels</option>
+                    <option value="whatsapp">WhatsApp Only</option>
+                    <option value="email">Email Only</option>
+                  </select>
+
+                  <select
+                    value={followUpStageFilter}
+                    onChange={(e) => setFollowUpStageFilter(e.target.value)}
+                    className="py-1.5 px-3 bg-slate-950 border border-slate-800 rounded-lg text-xs font-semibold text-slate-200 focus:outline-none focus:border-blue-500"
+                  >
+                    <option value="due">Due Now (3+ Days)</option>
+                    <option value="upcoming">Upcoming (&lt; 3 Days)</option>
+                    <option value="followed">Already Followed Up</option>
+                    <option value="all">All Contacted</option>
+                  </select>
+
+                  <div className="relative">
+                    <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      placeholder="Search business, contact, city..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-9 pr-3 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-blue-500 w-60"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm text-slate-300">
+                  <thead className="bg-slate-950/70 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800">
+                    <tr>
+                      <th className="py-3 px-4 font-semibold">Business &amp; Contact</th>
+                      <th className="py-3 px-4 font-semibold">Channel</th>
+                      <th className="py-3 px-4 font-semibold">Location &amp; Niche</th>
+                      <th className="py-3 px-4 font-semibold">Initial Pitch Age</th>
+                      <th className="py-3 px-4 font-semibold">Status</th>
+                      <th className="py-3 px-4 font-semibold text-right">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {filteredFollowUpRows.map((row, idx) => {
+                      const isWa = row.channel === "whatsapp";
+                      const waDemoHref = isWa ? buildWhatsAppFollowUpUrl(row) : "";
+                      const wa3DayHref = isWa ? buildWhatsApp3DayFollowUpUrl(row) : "";
+                      const isSendingThis = !isWa && sendingFollowUpId === row.email;
+
+                      return (
+                        <tr key={`${row.channel}-${row.id || row.email || row.whatsapp_digits || idx}`} className="hover:bg-slate-800/40 transition">
+                          <td className="py-3.5 px-4">
+                            <div className="font-medium text-white">{row.business_name}</div>
+                            <div className="text-xs font-mono text-slate-400 mt-0.5 flex items-center gap-2">
+                              {isWa ? (
+                                <span className="text-emerald-400">{row.whatsapp_number}</span>
+                              ) : (
+                                <span>{row.email}</span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            {isWa ? (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+                                <FaWhatsapp className="w-3.5 h-3.5" />
+                                WhatsApp
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-semibold bg-blue-500/10 text-blue-300 border border-blue-500/20">
+                                <Mail className="w-3.5 h-3.5" />
+                                Email
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <div className="text-xs text-slate-200">{row.city}</div>
+                            <div className="text-[11px] text-slate-400 capitalize">{(row.niche || "service").replace("-", " ")}</div>
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <div className="text-xs font-semibold text-white">
+                              {row.sentTimestamp ? `${row.daysAgo} day${row.daysAgo === 1 ? "" : "s"} ago` : "Sent"}
+                            </div>
+                            {row.sentTimestamp && (
+                              <div className="text-[11px] text-slate-400 font-mono">
+                                {new Date(row.timestampMs).toLocaleDateString()}
+                              </div>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            {row.isFollowedUp ? (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">
+                                <CheckCircle2 className="w-3 h-3" />
+                                Followed Up
+                              </span>
+                            ) : row.isDue ? (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                                <Clock className="w-3 h-3" />
+                                Due Now
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">
+                                Waiting ({Math.max(0, 3 - row.daysAgo)}d left)
+                              </span>
+                            )}
+                          </td>
+                          <td className="py-3.5 px-4 text-right space-x-2 whitespace-nowrap">
+                            {isWa ? (
+                              <>
+                                <a
+                                  href={waDemoHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold border bg-blue-600 hover:bg-blue-500 border-blue-500 text-white transition"
+                                >
+                                  <Send className="w-3 h-3" />
+                                  Send Demo Link
+                                </a>
+                                <a
+                                  href={wa3DayHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  onClick={() => handleMarkWhatsappStatus(row, "whatsapp_followup_sent")}
+                                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white transition"
+                                >
+                                  <Clock className="w-3 h-3" />
+                                  Follow Up
+                                </a>
+                              </>
+                            ) : (
+                              <>
+                                {!row.isFollowedUp && (
+                                  <button
+                                    onClick={() => handleSingleEmailFollowUp(row)}
+                                    disabled={Boolean(sendingFollowUpId)}
+                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-xs font-semibold bg-amber-600 hover:bg-amber-500 text-white transition disabled:opacity-50"
+                                  >
+                                    {isSendingThis ? <Loader2 className="w-3 h-3 animate-spin" /> : <Send className="w-3 h-3" />}
+                                    <span>{isSendingThis ? "Sending..." : "Send Follow-Up"}</span>
+                                  </button>
+                                )}
+                                <button
+                                  onClick={() => setPreviewLead(row)}
+                                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition"
+                                >
+                                  <Eye className="w-3.5 h-3.5" />
+                                  Preview
+                                </button>
+                              </>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                    {filteredFollowUpRows.length === 0 && (
+                      <tr>
+                        <td colSpan={6} className="py-10 text-center text-xs text-slate-500">
+                          No contacted prospects match this filter yet.
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* TAB 5: SENDER MAILBOXES */}
         {activeTab === "mailboxes" && (
           <div className="space-y-8">
@@ -2177,9 +2590,11 @@ export default function OutreachDashboard() {
                 </thead>
                 <tbody className="divide-y divide-slate-800/60">
                   {filteredWhatsappLeads.map((lead, index) => {
-                    const isSent = lead.status === "whatsapp_sent";
+                    const isSent = lead.status === "whatsapp_sent" || lead.status === "whatsapp_followup_sent";
+                    const isFollowedUp = lead.status === "whatsapp_followup_sent";
                     const waHref = buildWhatsAppPitchUrl(lead);
                     const waDemoHref = buildWhatsAppFollowUpUrl(lead);
+                    const wa3DayHref = buildWhatsApp3DayFollowUpUrl(lead);
 
                     return (
                       <tr key={lead.id || lead.whatsapp_digits || index} className="hover:bg-slate-800/40 transition">
@@ -2201,36 +2616,41 @@ export default function OutreachDashboard() {
                             </button>
                           </div>
                         </td>
-                        <td className="py-3.5 px-4 text-slate-300">
+                        <td className="py-3.5 px-4 text-slate-300 whitespace-nowrap">
                           <span className="inline-flex items-center gap-1.5 text-xs text-slate-300">
                             <MapPin className="w-3.5 h-3.5 text-slate-500" />
                             {lead.city}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4">
-                          <span className="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 capitalize">
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          <span className="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 capitalize whitespace-nowrap">
                             {(lead.niche || "fashion").replace("-", " ")}
                           </span>
                         </td>
-                        <td className="py-3.5 px-4">
+                        <td className="py-3.5 px-4 whitespace-nowrap">
                           <a
                             href={getDemoUrl(lead)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 hover:underline font-mono"
+                            className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 hover:underline font-mono whitespace-nowrap"
                           >
                             {getDemoUrl(lead).replace("https://veltrixhub.ng", "")}
-                            <ExternalLink className="w-3 h-3" />
+                            <ExternalLink className="w-3 h-3 shrink-0" />
                           </a>
                         </td>
-                        <td className="py-3.5 px-4">
-                          {isSent ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+                        <td className="py-3.5 px-4 whitespace-nowrap">
+                          {isFollowedUp ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 whitespace-nowrap">
+                              <Clock className="w-3 h-3" />
+                              Follow-Up Sent
+                            </span>
+                          ) : isSent ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap">
                               <CheckCircle2 className="w-3 h-3" />
                               WhatsApp Sent
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 whitespace-nowrap">
                               <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                               No Website Ready
                             </span>
@@ -2263,6 +2683,21 @@ export default function OutreachDashboard() {
                           >
                             <Send className="w-3 h-3" />
                             Send Demo Link
+                          </a>
+                          <a
+                            href={wa3DayHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => handleMarkWhatsappStatus(lead, "whatsapp_followup_sent")}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold border transition ${
+                              isFollowedUp
+                                ? "bg-indigo-600/80 hover:bg-indigo-500 border-indigo-500 text-white"
+                                : "bg-amber-600 hover:bg-amber-500 border-amber-500 text-white"
+                            }`}
+                            title="Step 3: Send 3-day follow-up reminder on WhatsApp"
+                          >
+                            <Clock className="w-3 h-3" />
+                            Follow Up
                           </a>
                           <button
                             onClick={() => handleMarkWhatsappStatus(lead, isSent ? "whatsapp_ready" : "whatsapp_sent")}

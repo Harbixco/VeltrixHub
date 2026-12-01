@@ -6,12 +6,14 @@ import { promisify } from "util";
 import fs from "fs";
 import path from "path";
 import {
+  cleanEmail,
   normalizeLead,
   generatePitchContent,
   generateFollowUpContent,
   isEnterpriseOrSkipLead,
   NON_NIGERIAN_CITIES,
   isForeignCity,
+  getFollowUpElapsedInfo,
 } from "./_outreachCore.js";
 
 const NON_NG_REGEXES = NON_NIGERIAN_CITIES.map((c) => new RegExp(`^${c}$`, "i"));
@@ -163,12 +165,11 @@ async function calculateProgress(db) {
   let invalidDomains = 0;
   let whatsappReady = 0;
   let followUpDue = 0;
+  let whatsappFollowUpDue = 0;
   let lastSentLead = null;
   let lastSentTime = 0;
   let sentToday = 0;
 
-  const now = Date.now();
-  const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
   const todayPrefix = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
 
   // 1. Check MongoDB Nigerian leads
@@ -181,28 +182,32 @@ async function calculateProgress(db) {
 
       for (const lead of allLeads) {
         const st = (lead.status || "pending").toLowerCase();
-        if (st === "whatsapp_ready" || st === "whatsapp_sent" || st === "new") {
+        if (st === "whatsapp_ready" || st === "whatsapp_sent" || st === "whatsapp_followup_sent" || st === "new") {
           if (st !== "new") whatsappReady++;
+          if (st === "whatsapp_sent") {
+            const waElapsed = getFollowUpElapsedInfo(lead.whatsapp_sent_at || lead.updatedAt, 3);
+            if (waElapsed.isDue) whatsappFollowUpDue++;
+          }
           continue;
         }
-        if (st === "invalid_domain" || st === "invalid_format" || st === "skipped_enterprise" || st === "skipped_duplicate" || lead.is_deliverable === false) {
+        if (st === "invalid_domain" || st === "invalid_format" || st === "skipped_enterprise" || st === "skipped_duplicate" || st === "skipped_foreign" || lead.is_deliverable === false) {
           invalidDomains++;
           continue;
         }
 
-        if (st === "sent" || st === "followup_sent") {
+        if (st === "sent" || st === "followup_sent" || st === "replied") {
           sent++;
           const sentAt = lead.sent_at || "";
           if (sentAt.startsWith(todayPrefix)) {
             sentToday++;
           }
           if (sentAt) {
-            const time = new Date(sentAt).getTime();
-            if (!isNaN(time) && now - time >= SEVEN_DAYS_MS && st === "sent") {
+            const elapsed = getFollowUpElapsedInfo(sentAt, 3);
+            if (elapsed.isDue && st === "sent" && cleanEmail(lead.email)) {
               followUpDue++;
             }
-            if (!isNaN(time) && time > lastSentTime) {
-              lastSentTime = time;
+            if (elapsed.timestampMs > lastSentTime) {
+              lastSentTime = elapsed.timestampMs;
               lastSentLead = {
                 business_name: lead.business_name || lead.businessName,
                 email: lead.email,
@@ -232,6 +237,7 @@ async function calculateProgress(db) {
     invalidDomains,
     whatsappReady,
     followUpDue,
+    whatsappFollowUpDue,
     percent,
     sentToday,
     lastSentLead,
@@ -322,25 +328,36 @@ export default async function handler(req, res) {
     });
   }
 
-  // 2B. MARK WHATSAPP LEAD SENT / READY
-  if (mode === "mark_whatsapp_sent" || mode === "mark_whatsapp_ready") {
+  // 2B. MARK WHATSAPP LEAD SENT / FOLLOW-UP SENT / READY
+  if (mode === "mark_whatsapp_sent" || mode === "mark_whatsapp_ready" || mode === "mark_whatsapp_followup_sent") {
     const waDigits = String(req.body?.whatsapp_digits || req.query?.whatsapp_digits || "").trim();
     if (!waDigits || !db) {
       return res.status(400).json({ success: false, error: "whatsapp_digits and database connection required" });
     }
-    const nextStatus = mode === "mark_whatsapp_sent" ? "whatsapp_sent" : "whatsapp_ready";
+    const nextStatus =
+      mode === "mark_whatsapp_followup_sent"
+        ? "whatsapp_followup_sent"
+        : mode === "mark_whatsapp_sent"
+          ? "whatsapp_sent"
+          : "whatsapp_ready";
     const nowIso = new Date().toISOString();
+    const setFields = {
+      status: nextStatus,
+      updatedAt: nowIso,
+    };
+    if (nextStatus === "whatsapp_sent") {
+      setFields.whatsapp_sent_at = nowIso;
+    } else if (nextStatus === "whatsapp_followup_sent") {
+      setFields.whatsapp_followup_sent_at = nowIso;
+    } else {
+      setFields.whatsapp_sent_at = "";
+      setFields.whatsapp_followup_sent_at = "";
+    }
     await db.collection(LEADS_COLLECTION).updateOne(
       { whatsapp_digits: waDigits },
-      {
-        $set: {
-          status: nextStatus,
-          whatsapp_sent_at: nextStatus === "whatsapp_sent" ? nowIso : "",
-          updatedAt: nowIso,
-        },
-      }
+      { $set: setFields }
     );
-    return res.status(200).json({ success: true, whatsapp_digits: waDigits, status: nextStatus });
+    return res.status(200).json({ success: true, whatsapp_digits: waDigits, status: nextStatus, updatedAt: nowIso });
   }
 
   // 3. DRY RUN (SIMULATION MODE)
@@ -488,28 +505,27 @@ export default async function handler(req, res) {
 
     let pendingLeads = [];
     if (mode === "followup") {
-      const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
-      const nowMs = Date.now();
+      const targetEmail = (req.body?.targetEmail || req.query?.targetEmail || "").toLowerCase().trim();
       const followQuery = {
-        email: { $exists: true, $nin: [null, ""] },
+        email: targetEmail ? targetEmail : { $exists: true, $nin: [null, ""] },
         status: "sent",
         is_deliverable: { $ne: false },
         city: { $nin: NON_NG_REGEXES },
       };
-      if (targetNiche && targetNiche !== "all") {
+      if (!targetEmail && targetNiche && targetNiche !== "all") {
         followQuery.$or = [{ niche: targetNiche }, { industry: targetNiche }];
       }
       const sentCandidates = await db
         .collection(LEADS_COLLECTION)
         .find(followQuery)
         .sort({ sent_at: 1 })
-        .limit(200)
+        .limit(targetEmail ? 5 : 300)
         .toArray();
       pendingLeads = sentCandidates
         .filter((l) => {
-          if (!l.sent_at) return false;
-          const t = new Date(l.sent_at).getTime();
-          return !isNaN(t) && nowMs - t >= SEVEN_DAYS_MS;
+          if (!cleanEmail(l.email)) return false;
+          if (targetEmail) return true;
+          return getFollowUpElapsedInfo(l.sent_at, 3).isDue;
         })
         .slice(0, batchSize);
     } else {
@@ -706,6 +722,8 @@ export default async function handler(req, res) {
           {
             $set: {
               status: mode === "followup" ? "followup_sent" : "sent",
+              first_sent_at: lead.first_sent_at || lead.sent_at || nowIso,
+              ...(mode === "followup" ? { followup_sent_at: nowIso } : {}),
               sent_at: nowIso,
               sent_by: sender.email,
               pitch_track: pitchTrack,
@@ -718,7 +736,7 @@ export default async function handler(req, res) {
           email: recipient,
           business_name: lead.business_name,
           sent_by: sender.email,
-          status: "sent",
+          status: mode === "followup" ? "followup_sent" : "sent",
         });
 
         await appendLog(
@@ -749,9 +767,10 @@ export default async function handler(req, res) {
       }
     }
 
+    const isSingleTarget = Boolean(req.body?.targetEmail || req.query?.targetEmail);
     const updatedProgress = await calculateProgress(db);
     const remainingTarget = mode === "followup" ? updatedProgress.followUpDue : updatedProgress.pending;
-    const hasMore = remainingTarget > 0 && updatedProgress.sentToday < TOTAL_DAILY_LIMIT;
+    const hasMore = !isSingleTarget && remainingTarget > 0 && updatedProgress.sentToday < TOTAL_DAILY_LIMIT;
 
     await db.collection(STATE_COLLECTION).updateOne(
       { _id: "current_state" },

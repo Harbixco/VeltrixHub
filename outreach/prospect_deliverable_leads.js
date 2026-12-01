@@ -12,6 +12,7 @@ import {
   isEnterpriseOrSkipLead,
   auditWebsiteHtml,
   classifyLeadPitchTrack,
+  formatNigerianWhatsApp,
   NIGERIAN_STATES,
   EXTRACTION_NICHES,
   isNigerianPlace,
@@ -180,9 +181,10 @@ async function main() {
     };
   }
 
-  // Load existing emails & corporate domains to avoid duplicates
-  const existingDocs = await leadsCol.find({}, { projection: { email: 1 } }).toArray();
+  // Load existing emails, corporate domains & WhatsApp digits to avoid duplicates
+  const existingDocs = await leadsCol.find({}, { projection: { email: 1, whatsapp_digits: 1 } }).toArray();
   const existingEmails = new Set(existingDocs.map((d) => (d.email || "").toLowerCase().trim()).filter(Boolean));
+  const existingWaDigits = new Set(existingDocs.map((d) => (d.whatsapp_digits || "").trim()).filter(Boolean));
   const existingDomains = new Set(
     Array.from(existingEmails)
       .filter((em) => em.includes("@") && !isFreeEmailDomain(em))
@@ -249,18 +251,64 @@ async function main() {
 
             if (!placesResp.ok) continue;
             const placesData = await placesResp.json();
-            const places = (placesData.places || []).filter((p) => {
+            const allNgPlaces = (placesData.places || []).filter((p) => {
               const name = p.displayName?.text?.trim();
               const web = p.websiteUri || "";
               const address = p.formattedAddress || "";
               const phone = p.nationalPhoneNumber || "";
               return (
                 name &&
-                web &&
                 isNigerianPlace(address, phone, stateEntry.city) &&
                 !isEnterpriseOrSkipLead(name, "", web, "Google Places")
               );
             });
+
+            // Save No-Website (or Social/Business.site only) Nigerian businesses to WhatsApp queue
+            for (const p of allNgPlaces) {
+              const website = (p.websiteUri || "").trim();
+              const hasRealSite = Boolean(website && !isSocialOrDirectoryUrl(website) && !/\.business\.site/i.test(website));
+              if (hasRealSite) continue;
+              const phoneInfo = formatNigerianWhatsApp(p.nationalPhoneNumber || "");
+              if (!phoneInfo || existingWaDigits.has(phoneInfo.waDigits)) continue;
+
+              existingWaDigits.add(phoneInfo.waDigits);
+              const bizName = p.displayName.text.trim();
+              const address = p.formattedAddress || "";
+              const locResolved = detectNigerianLocation(address, stateEntry);
+              const nowIso = new Date().toISOString();
+              await leadsCol.updateOne(
+                { whatsapp_digits: phoneInfo.waDigits },
+                {
+                  $setOnInsert: {
+                    business_name: bizName,
+                    businessName: bizName,
+                    contact_name: "Team",
+                    phone: phoneInfo.display,
+                    whatsapp_number: phoneInfo.display,
+                    whatsapp_digits: phoneInfo.waDigits,
+                    niche: nicheKey,
+                    industry: nicheKey,
+                    city: locResolved.city,
+                    state: locResolved.state,
+                    country: "Nigeria",
+                    address,
+                    demo_url: niche.demo_url,
+                    website_url: website,
+                    hasWebsite: false,
+                    pitch_track: "no_website",
+                    audit_status: website ? "Social/Directory Link Only" : "No Website Listed",
+                    status: "whatsapp_ready",
+                    is_deliverable: false,
+                    source: "Google Places (No Website - WhatsApp Ready)",
+                    createdAt: nowIso,
+                    updatedAt: nowIso,
+                  },
+                },
+                { upsert: true }
+              );
+            }
+
+            const places = allNgPlaces.filter((p) => Boolean(p.websiteUri));
 
             const auditedResults = await Promise.all(
               places.map(async (place) => {
