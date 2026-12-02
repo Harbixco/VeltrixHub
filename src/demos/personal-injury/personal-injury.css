@@ -139,7 +139,7 @@
 .personal-injury-demo .about__portrait-wrap { position: relative; max-width: 475px; }
 .personal-injury-demo .about__portrait { position: relative; width: 100%; aspect-ratio: 4 / 4.85; overflow: hidden; background: #e4e0d8; }
 .personal-injury-demo .about__portrait::after { position: absolute; inset: 0; border: 1px solid rgba(201,165,106,.45); content: ""; pointer-events: none; }
-.personal-injury-demo .about__portrait .personal-injury-demo img { width: 100%; height: 100%; object-fit: cover; object-position: center 25%; }
+.personal-injury-demo .about__portrait img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
 .personal-injury-demo .about__portrait-note { display: flex; align-items: center; gap: 10px; margin-top: 14px; color: #8c8d89; font-size: 0.8125rem; font-weight: 600; letter-spacing: .16em; }
 .personal-injury-demo .about__note-line { width: 25px; height: 1px; background: var(--gold); }
 .personal-injury-demo .about__experience { position: absolute; right: -37px; bottom: 50px; display: flex; width: 143px; height: 143px; flex-direction: column; align-items: center; justify-content: center; border: 7px solid #fff; border-radius: 50%; color: var(--navy); background: var(--gold-light); text-align: center; }
@@ -168,16 +168,16 @@
 .personal-injury-demo .service-card:hover { box-shadow: 0 15px 34px rgba(16,29,43,.11); transform: translateY(-4px); }
 .personal-injury-demo .service-card__image { position: relative; display: block; height: 178px; overflow: hidden; background: #dedbd4; }
 .personal-injury-demo .service-card__image::after { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(8,18,27,.28), transparent 60%); content: ""; }
-.personal-injury-demo .service-card__image .personal-injury-demo img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
-.personal-injury-demo .service-card:hover .service-card__image .personal-injury-demo img { transform: scale(1.06); }
+.personal-injury-demo .service-card__image img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
+.personal-injury-demo .service-card:hover .service-card__image img { transform: scale(1.06); }
 .personal-injury-demo .service-card__number { position: absolute; z-index: 1; right: 12px; bottom: 9px; color: white; font-family: var(--serif); font-size: 0.875rem; }
-.service-card__
+.personal-injury-demo .service-card__body { padding: 22px; }
 .personal-injury-demo .service-card h3 { margin: 0 0 7px; color: var(--navy); font-family: var(--serif); font-size: 1.35rem; font-weight: 500; line-height: 1.3; }
 .personal-injury-demo .service-card p { min-height: 60px; margin: 0 0 12px; color: #73797b; font-size: 0.95rem; line-height: 1.65; }
-.personal-injury-demo .service-card__body .personal-injury-demo a { display: inline-flex; align-items: center; gap: 9px; color: #94703d; font-size: 0.9375rem; font-weight: 700; }
+.personal-injury-demo .service-card__body a { display: inline-flex; align-items: center; gap: 9px; color: #94703d; font-size: 0.9375rem; font-weight: 700; }
 
 .personal-injury-demo .difference { display: grid; grid-template-columns: 1fr 1fr; padding: 0; color: white; background: var(--navy); }
-.personal-injury-demo .difference__image { min-height: 700px; background-image: linear-gradient(0deg, rgba(10,20,30,.25), rgba(10,20,30,.1)), url("https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=1200&q=80"); background-position: center; background-size: cover; }
+.personal-injury-demo .difference__image { min-height: 700px; background-color: #0e1a27; background-position: center; background-size: cover; }
 .personal-injury-demo .difference__content { max-width: 610px; align-self: center; padding: 90px clamp(45px, 7vw, 105px); }
 .personal-injury-demo .difference h2, .personal-injury-demo .results h2, .personal-injury-demo .consultation h2 { margin-bottom: 18px; color: white; font-size: clamp(37px, 4vw, 51px); line-height: 1.2; }
 .personal-injury-demo .difference__content > p:not(.eyebrow) { margin: 0 0 29px; color: #c3cad0; font-size: 1.0625rem; }
@@ -256,10 +256,10 @@
 .personal-injury-demo .resource-card { background: white; }
 .personal-injury-demo .resource-card__image { position: relative; display: block; height: 235px; overflow: hidden; background: #dfddd8; }
 .personal-injury-demo .resource-card__image::after { position: absolute; inset: 0; background: linear-gradient(0deg, rgba(8,18,27,.45), transparent 55%); content: ""; }
-.personal-injury-demo .resource-card__image .personal-injury-demo img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
-.personal-injury-demo .resource-card:hover .resource-card__image .personal-injury-demo img { transform: scale(1.05); }
+.personal-injury-demo .resource-card__image img { width: 100%; height: 100%; object-fit: cover; transition: transform .5s ease; }
+.personal-injury-demo .resource-card:hover .resource-card__image img { transform: scale(1.05); }
 .personal-injury-demo .resource-card__image span { position: absolute; z-index: 1; bottom: 15px; left: 18px; color: white; font-size: 0.75rem; font-weight: 700; letter-spacing: .1em; }
-.resource-card__
+.personal-injury-demo .resource-card__body { padding: 22px; }
 .personal-injury-demo .resource-card__category { margin: 0 0 9px; color: #a07d4b; font-size: 0.8125rem; font-weight: 700; letter-spacing: .12em; }
 .personal-injury-demo .resource-card h3 { margin: 0 0 10px; color: var(--navy); font-family: var(--serif); font-size: 21px; font-weight: 500; line-height: 1.3; }
 .personal-injury-demo .resource-card__body > p:not(.resource-card__category) { min-height: 54px; margin: 0 0 15px; color: #74797b; font-size: 0.95rem; }
@@ -273,7 +273,7 @@
 .personal-injury-demo .consultation__contact { display: flex; gap: 45px; padding: 23px 0; border-top: 1px solid rgba(255,255,255,.16); border-bottom: 1px solid rgba(255,255,255,.16); }
 .personal-injury-demo .consultation__contact div { display: flex; flex-direction: column; }
 .personal-injury-demo .consultation__contact span, .personal-injury-demo .contact-detail > span { color: var(--gold-light); font-size: 0.8125rem; font-weight: 700; letter-spacing: .14em; }
-.personal-injury-demo .consultation__contact .personal-injury-demo a { margin-top: 4px; color: white; font-family: var(--serif); font-size: 19px; }
+.personal-injury-demo .consultation__contact a { margin-top: 4px; color: white; font-family: var(--serif); font-size: 19px; }
 .personal-injury-demo .consultation__notice { display: flex; gap: 11px; margin-top: 22px; color: #aeb8bf; }
 .personal-injury-demo .consultation__notice > span { display: grid; width: 18px; height: 18px; flex: 0 0 18px; place-items: center; border: 1px solid var(--gold); border-radius: 50%; color: var(--gold-light); font-family: var(--serif); font-size: 0.875rem; }
 .personal-injury-demo .consultation__notice p { margin: 0; font-size: 0.875rem; line-height: 1.6; }
@@ -328,7 +328,7 @@
 .personal-injury-demo .footer__disclaimer p { color: #aeb7bd; font-size: 0.875rem; line-height: 1.7; }
 .personal-injury-demo .footer__bottom { border-top: 1px solid rgba(255,255,255,.11); }
 .personal-injury-demo .footer__bottom-inner { display: flex; align-items: center; justify-content: space-between; gap: 22px; min-height: 55px; }
-.personal-injury-demo .footer__bottom p, .personal-injury-demo .footer__bottom .personal-injury-demo a { margin: 0; color: #8f989e; font-size: 0.8125rem; }
+.personal-injury-demo .footer__bottom p, .personal-injury-demo .footer__bottom a { margin: 0; color: #8f989e; font-size: 0.8125rem; }
 .personal-injury-demo .footer__bottom a:hover { color: var(--gold-light); }
 .personal-injury-demo .mobile-consult-ct.personal-injury-demo a { display: none; }
 
@@ -465,91 +465,116 @@
 .personal-injury-demo .primary-nav {
   display: none !important;
 }
-.personal-injury-demo .hero { min-height: 700px; min-height: min(740px, calc(100svh - 137px)); }
-.personal-injury-demo .hero__content { padding-top: 20px; padding-bottom: 79px; }
-.personal-injury-demo .hero__overlay { background: linear-gradient(90deg, rgba(10,20,30,0.65), rgba(11,21,31,0.4)), linear-gradient(0deg, rgba(8,16,24,0.35), transparent 45%); }
-.personal-injury-demo .hero__slide { background-position: 58% center; }
-.personal-injury-demo .hero h1 { font-size: clamp(44px, 11vw, 68px); }
-.personal-injury-demo .hero__intro { max-width: 440px; font-size: 1.125rem; }
-.personal-injury-demo .hero__actions { align-items: flex-start; flex-direction: column; gap: 17px; }
+.personal-injury-demo .hero { min-height: 680px; min-height: min(740px, calc(100svh - 137px)); }
+.personal-injury-demo .hero__content { padding-top: 28px; padding-bottom: 64px; text-align: center; align-items: center; }
+.personal-injury-demo .hero__overlay { background: linear-gradient(180deg, rgba(10,20,30,0.72), rgba(11,21,31,0.58)); }
+.personal-injury-demo .hero__slide { background-position: center center; }
+.personal-injury-demo .hero__copy { margin-inline: auto; text-align: center; }
+.personal-injury-demo .hero h1 { font-size: clamp(38px, 10.5vw, 62px); text-align: center; }
+.personal-injury-demo .hero__intro { max-width: 440px; margin-inline: auto; font-size: 1.05rem; text-align: center; }
+.personal-injury-demo .hero__actions { align-items: center; justify-content: center; flex-direction: column; gap: 17px; }
 .personal-injury-demo .hero__actions .button { min-height: 50px; }
-.personal-injury-demo .hero__proof { margin-top: 31px; }
+.personal-injury-demo .hero__proof { margin-top: 28px; margin-inline: auto; flex-direction: column; text-align: center !important; }
+.personal-injury-demo .hero__proof p { text-align: center; }
 .personal-injury-demo .hero__caption { right: 20px; bottom: 24px; font-size: 0.8125rem; }
 .personal-injury-demo .scroll-cue { display: none; }
-.personal-injury-demo .welcome { padding-block: 64px; }
+.personal-injury-demo .welcome { padding-block: 60px; }
 .personal-injury-demo .welcome__grid { display: block; width: 100%; }
-.personal-injury-demo .welcome__label { display: flex; align-items: center; justify-content: space-between; }
-.personal-injury-demo .welcome__label .eyebrow { margin-bottom: 0; }
-.personal-injury-demo .welcome__number { margin: 0; font-size: 1rem; }
-.personal-injury-demo .welcome__body h2 { font-size: 36px; max-width: 100%; }
+.personal-injury-demo .welcome__label { display: flex; align-items: center; justify-content: center; }
+.personal-injury-demo .welcome__label .eyebrow { margin-bottom: 0; justify-content: center; }
+.personal-injury-demo .welcome__number { margin: 0; font-size: 1rem; text-align: center; }
+.personal-injury-demo .welcome__body { text-align: center; }
+.personal-injury-demo .welcome__body h2 { font-size: 34px; max-width: 100%; text-align: center; }
 .personal-injury-demo .welcome__stamp { display: none !important; }
-.personal-injury-demo .welcome__body > p, .personal-injury-demo .welcome__body > .text-link { max-width: 100%; }
+.personal-injury-demo .welcome__body > p, .personal-injury-demo .welcome__body > .text-link { max-width: 100%; text-align: center; margin-inline: auto; }
 .personal-injury-demo .welcome__body > h2 { max-width: 100%; }
-.personal-injury-demo .welcome__lead { font-size: 15px; }
+.personal-injury-demo .welcome__lead { font-size: 1.05rem; text-align: center; }
+.personal-injury-demo .welcome__highlights > div { text-align: center; }
+.personal-injury-demo .welcome-cta-row { justify-content: center !important; }
 .personal-injury-demo .trust-strip { padding: 21px 0 10px; }
 .personal-injury-demo .trust-strip__inner { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.personal-injury-demo .trust-strip__inner > div { gap: 7px; font-size: 0.875rem; }
-.personal-injury-demo .trust-strip__note { padding-inline: 18px; font-size: 0.8125rem; }
-.personal-injury-demo .about__grid { grid-template-columns: 1fr; gap: 40px; }
+.personal-injury-demo .trust-strip__inner > div { gap: 7px; font-size: 0.875rem; justify-content: center; text-align: center; }
+.personal-injury-demo .trust-strip__note { padding-inline: 18px; font-size: 0.8125rem; text-align: center; }
+.personal-injury-demo .about__grid { grid-template-columns: 1fr; gap: 36px; text-align: center; }
 .personal-injury-demo .about__portrait-wrap { width: min(84%, 430px); margin-inline: auto; }
+.personal-injury-demo .about__portrait img { width: 100%; height: 100%; object-fit: cover; object-position: center 20%; }
 .personal-injury-demo .about__experience { right: -22px; bottom: 43px; width: 116px; height: 116px; }
 .personal-injury-demo .about__experience strong { font-size: 27px; }
-.personal-injury-demo .about__copy h2 { font-size: 44px; }
-.personal-injury-demo .section-heading--split { align-items: flex-start; flex-direction: column; gap: 17px; }
-.personal-injury-demo .section-heading { margin-bottom: 32px; }
-.personal-injury-demo .section-heading h2 { font-size: 39px; }
+.personal-injury-demo .about__copy { text-align: center; }
+.personal-injury-demo .about__copy h2 { font-size: 40px; text-align: center; }
+.personal-injury-demo .about__role { justify-content: center; text-align: center; }
+.personal-injury-demo .credential-list { grid-template-columns: 1fr; text-align: center; }
+.personal-injury-demo .credential-list > div { flex-direction: column; align-items: center; text-align: center; }
+.personal-injury-demo .section-heading--split { align-items: center; flex-direction: column; gap: 14px; text-align: center; }
+.personal-injury-demo .section-heading--split > p { max-width: 100%; text-align: center; margin-inline: auto; }
+.personal-injury-demo .section-heading { margin-bottom: 32px; text-align: center; }
+.personal-injury-demo .section-heading h2 { font-size: 36px; text-align: center; }
 .personal-injury-demo .services__grid { grid-template-columns: 1fr; gap: 24px; }
-.personal-injury-demo .service-card__image { height: 210px; }
-.personal-injury-demo .service-card p { min-height: 0; font-size: 0.95rem; line-height: 1.65; }
-  .service-card__
-.personal-injury-demo .service-card h3 { font-size: 15px; }
-.personal-injury-demo .service-card p { min-height: 75px; font-size: 0.95rem; }
+.personal-injury-demo .service-card__image { height: 215px; }
+.personal-injury-demo .service-card__body { padding: 20px 18px 22px; text-align: center; }
+.personal-injury-demo .service-card h3 { font-size: 1.2rem; text-align: center; }
+.personal-injury-demo .service-card p { min-height: 0; font-size: 0.95rem; line-height: 1.6; text-align: center; }
+.personal-injury-demo .service-card__body a { justify-content: center; }
 .personal-injury-demo .difference { grid-template-columns: 1fr; }
-.personal-injury-demo .difference__image { min-height: 320px; background-position: center 45%; }
-.personal-injury-demo .difference__content { width: 100%; max-width: none; padding: 64px 24px 70px; }
-.personal-injury-demo .difference h2, .personal-injury-demo .results h2, .personal-injury-demo .consultation h2 { font-size: 39px; }
-.personal-injury-demo .process__steps { grid-template-columns: 1fr; gap: 0; }
-.personal-injury-demo .process__steps::before { top: 22px; bottom: 30px; left: 24px; width: 1px; height: auto; }
-.personal-injury-demo .process-step { display: grid; grid-template-columns: 51px 1fr; column-gap: 18px; padding-bottom: 28px; }
-.personal-injury-demo .process-step__icon { grid-row: span 3; margin-bottom: 0; }
-.personal-injury-demo .process-step__number { top: 0; left: 61px; }
-.personal-injury-demo .process-step h3 { grid-column: 2; margin-top: 3px; }
-.personal-injury-demo .process-step p { grid-column: 2; max-width: 370px; }
-.personal-injury-demo .process__note { margin-top: 19px; }
-.personal-injury-demo .results__inner { grid-template-columns: 1fr; gap: 28px; }
-.personal-injury-demo .results__cards { gap: 9px; }
-.personal-injury-demo .result-card { min-height: 155px; padding: 15px; }
-.personal-injury-demo .result-card:first-child { min-height: 145px; }
-.personal-injury-demo .result-card strong { font-size: 31px; }
+.personal-injury-demo .difference__image { min-height: 280px; background-position: center center; }
+.personal-injury-demo .difference__content { width: 100%; max-width: none; padding: 56px 22px 64px; text-align: center; }
+.personal-injury-demo .difference__content > p:not(.eyebrow) { text-align: center; }
+.personal-injury-demo .difference__list li { flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+.personal-injury-demo .difference__content .text-link { justify-content: center; }
+.personal-injury-demo .difference h2, .personal-injury-demo .results h2, .personal-injury-demo .consultation h2 { font-size: 36px; text-align: center; }
+.personal-injury-demo .process__steps { grid-template-columns: 1fr; gap: 24px; }
+.personal-injury-demo .process__steps::before { display: none; }
+.personal-injury-demo .process-step { display: flex; flex-direction: column; align-items: center; text-align: center; padding-bottom: 12px; }
+.personal-injury-demo .process-step__icon { margin-bottom: 12px; }
+.personal-injury-demo .process-step__number { position: static; margin-bottom: 6px; }
+.personal-injury-demo .process-step h3 { margin-top: 2px; text-align: center; }
+.personal-injury-demo .process-step p { max-width: 340px; text-align: center; }
+.personal-injury-demo .process__note { margin-top: 19px; text-align: center; }
+.personal-injury-demo .results__inner { grid-template-columns: 1fr; gap: 28px; text-align: center; }
+.personal-injury-demo .results__copy { text-align: center; }
+.personal-injury-demo .results__cards { gap: 12px; grid-template-columns: 1fr; }
+.personal-injury-demo .result-card:first-child { grid-column: auto; min-height: 150px; }
+.personal-injury-demo .result-card { min-height: 150px; padding: 18px; align-items: center; text-align: center; }
+.personal-injury-demo .result-card strong { font-size: 32px; }
 .personal-injury-demo .result-card > span { font-size: 0.75rem; }
-.personal-injury-demo .testimonials__inner { grid-template-columns: 1fr; gap: 26px; }
-.personal-injury-demo .testimonials__aside h2 { font-size: 39px; }
-.personal-injury-demo .testimonials__aside > p:not(.eyebrow) { max-width: 100%; margin-bottom: 17px; }
-.personal-injury-demo .carousel-controls { justify-content: flex-end; }
-.personal-injury-demo .testimonial-carousel { min-height: 260px; padding: 28px 25px 40px; }
-.personal-injury-demo .testimonial-slide blockquote { font-size: 23px; }
-.personal-injury-demo .testimonial-disclaimer { right: 25px; bottom: 13px; left: 25px; }
+.personal-injury-demo .testimonials__inner { grid-template-columns: 1fr; gap: 26px; text-align: center; }
+.personal-injury-demo .testimonials__aside { text-align: center; }
+.personal-injury-demo .testimonials__aside h2 { font-size: 36px; text-align: center; }
+.personal-injury-demo .testimonials__aside > p:not(.eyebrow) { max-width: 100%; margin: 14px auto 18px; text-align: center; }
+.personal-injury-demo .carousel-controls { justify-content: center; }
+.personal-injury-demo .testimonial-carousel { min-height: 240px; padding: 28px 20px 36px; text-align: center; }
+.personal-injury-demo .testimonial-slide blockquote { font-size: 21px; text-align: center; margin-inline: auto; }
+.personal-injury-demo .testimonial-slide__name { justify-content: center; flex-wrap: wrap; text-align: center; }
+.personal-injury-demo .testimonial-disclaimer { right: 20px; bottom: 13px; left: 20px; text-align: center; }
 .personal-injury-demo .faq__grid { grid-template-columns: 1fr; gap: 35px; }
-.personal-injury-demo .faq__intro { position: static; }
-.personal-injury-demo .faq h2 { font-size: 39px; }
-.personal-injury-demo .faq-item summary { min-height: 65px; font-size: 15px; }
+.personal-injury-demo .faq__intro { position: static; text-align: center; }
+.personal-injury-demo .faq__intro > p:not(.eyebrow) { max-width: 100%; margin-inline: auto; text-align: center; }
+.personal-injury-demo .faq h2 { font-size: 36px; text-align: center; }
+.personal-injury-demo .faq-item summary { min-height: 62px; font-size: 15px; text-align: left; }
+.personal-injury-demo .faq-item__answer { padding: 0 0 18px 0; text-align: left; }
 .personal-injury-demo .resource-grid { grid-template-columns: 1fr; gap: 18px; }
 .personal-injury-demo .resource-card__image { height: 225px; }
-  .resource-card__
-.personal-injury-demo .resource-card h3 { font-size: 20px; }
-.personal-injury-demo .resource-card__body > p:not(.resource-card__category) { min-height: 0; }
+.personal-injury-demo .resource-card h3 { font-size: 20px; text-align: center; }
+.personal-injury-demo .resource-card__body { padding: 20px; text-align: center; }
+.personal-injury-demo .resource-card__body > p:not(.resource-card__category) { min-height: 0; text-align: center; }
 .personal-injury-demo .consultation__grid { grid-template-columns: 1fr; gap: 35px; }
-.personal-injury-demo .consultation__copy { position: static; }
+.personal-injury-demo .consultation__copy { position: static; text-align: center; }
+.personal-injury-demo .consultation__copy > p:not(.eyebrow) { max-width: 100%; margin-inline: auto; text-align: center; }
+.personal-injury-demo .consultation__contact { flex-direction: column; align-items: center; gap: 20px; text-align: center; }
+.personal-injury-demo .consultation__notice { justify-content: center; text-align: center; flex-direction: column; align-items: center; }
 .personal-injury-demo .consultation-form { padding: 24px 18px; }
-.personal-injury-demo .contact__top { align-items: flex-start; flex-direction: column; margin-bottom: 32px; }
-.personal-injury-demo .contact__top h2 { font-size: 40px; }
-.personal-injury-demo .contact__grid { grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 25px; }
-.personal-injury-demo .contact-detail { min-height: 125px; padding: 15px; }
-.personal-injury-demo .contact-detail > a, .personal-injury-demo .contact-detail > p:not(:last-child) { font-size: 15px; }
+.personal-injury-demo .contact__top { align-items: center; flex-direction: column; margin-bottom: 32px; text-align: center; }
+.personal-injury-demo .contact__top h2 { font-size: 36px; text-align: center; }
+.personal-injury-demo .contact__grid { grid-template-columns: 1fr; gap: 14px; margin-bottom: 25px; }
+.personal-injury-demo .contact-detail { min-height: 115px; padding: 18px; text-align: center; }
+.personal-injury-demo .contact-detail > a, .personal-injury-demo .contact-detail > p:not(:last-child) { font-size: 15px; text-align: center; }
 .personal-injury-demo .map-placeholder { height: 245px; }
-.personal-injury-demo .footer__main { grid-template-columns: 1fr 1fr; gap: 34px 20px; padding-block: 47px; }
-.personal-injury-demo .footer__brand, .personal-injury-demo .footer__disclaimer { grid-column: span 2; }
-.personal-injury-demo .footer__bottom-inner { align-items: flex-start; flex-direction: column; gap: 8px; padding-block: 15px; }
+.personal-injury-demo .footer__main { grid-template-columns: 1fr; gap: 30px; padding-block: 44px; text-align: center; }
+.personal-injury-demo .footer__brand, .personal-injury-demo .footer__disclaimer { grid-column: auto; text-align: center; }
+.personal-injury-demo .footer__brand .brand { justify-content: center; }
+.personal-injury-demo .footer__column { text-align: center; }
+.personal-injury-demo .footer-social-links { justify-content: center !important; }
+.personal-injury-demo .footer__bottom-inner { align-items: center; flex-direction: column; gap: 8px; padding-block: 16px; text-align: center; }
 .personal-injury-demo .mobile-consult-ct.personal-injury-demo a { position: fixed; z-index: 20; right: 0; bottom: 0; left: 0; display: block; padding: 9px 14px calc(9px + env(safe-area-inset-bottom)); border-top: 1px solid rgba(255,255,255,.12); background: rgba(12,23,34,.97); transition: opacity .25s ease, transform .25s ease; }
 .personal-injury-demo .mobile-consult-cta.is-hidden { opacity: 0; pointer-events: none; transform: translateY(100%); }
 .personal-injury-demo .mobile-consult-cta .personal-injury-demo a { display: flex; min-height: 42px; align-items: center; justify-content: center; gap: 12px; color: var(--navy); background: var(--gold-light); font-size: 0.95rem; font-weight: 700; }

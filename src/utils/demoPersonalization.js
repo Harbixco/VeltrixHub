@@ -211,7 +211,7 @@ export function personalizeClientText(rawText, client, options = {}) {
 
   if (city) {
     text = text.replace(
-      /Metro Area & Surrounding Communities|Metro Area & Surrounding Cities|Greater Metro Area|Downtown Metropolitan District|Metro District, Suite 100|Plot 12 Victoria Island|Plot 14 Admirality Way, Lekki Phase 1|Computer Village, 12 Otigba St, Ikeja, Lagos/gi,
+      /Metro Area & Surrounding Communities|Metro Area & Surrounding Cities|Greater Metro Area|Downtown Metropolitan District|Metro District, Suite 100|Plot 12 Victoria Island|Plot 14 Admirality Way, Lekki Phase 1|Computer Village, 12 Otigba St, Ikeja, Lagos|Plot 12 Adeola Odeku Street, Victoria Island, Lagos|Victoria Island Legal Chambers|Victoria Island, Lagos & Maitama, FCT Abuja/gi,
       `${city} & Surrounding Areas`
     );
   }

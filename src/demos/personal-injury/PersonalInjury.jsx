@@ -1,6 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import DemoTopBar from '../DemoTopBar';
 import CountUpNumber from '../../components/CountUpNumber';
+import ngBarristerPortrait from './assets/images/ng-barrister-portrait.jpg';
+import ngConsultationImg from './assets/images/ng-consultation.jpg';
+import ngCourthouseImg from './assets/images/ng-courthouse.jpg';
+import ngLegalPartnersImg from './assets/images/ng-legal-partners.jpg';
+import ngExpresswayImg from './assets/images/ng-expressway.jpg';
+import ngWorkplaceImg from './assets/images/ng-workplace.jpg';
+import ngMedicalImg from './assets/images/ng-medical.jpg';
+import ngScalesImg from './assets/images/courthouse.jpg';
 import './personal-injury.css';
 
 export default function PersonalInjury() {
@@ -55,114 +63,90 @@ export default function PersonalInjury() {
     demoConfirm: false
   });
 
-  // Hero carousel slides
+  // Hero carousel slides (Nigerian Chambers, Federal Courthouse & Senior Counsel)
   const heroSlides = [
     {
-      image: 'https://images.unsplash.com/photo-1556157382-97eda2d62296?auto=format&fit=crop&w=1920&q=85',
-      caption: 'Direct attorney access at every step'
+      image: ngConsultationImg,
+      caption: 'Direct Senior Counsel guidance at every stage'
     },
     {
-      image: 'https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=1920&q=85',
-      caption: 'Relentless legal preparation & courtroom advocacy'
+      image: ngCourthouseImg,
+      caption: 'High Court, Court of Appeal & Supreme Court advocacy'
     },
     {
-      image: 'https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&w=1920&q=85',
-      caption: 'Compassionate, one-on-one personal injury counsel'
+      image: ngLegalPartnersImg,
+      caption: 'Dedicated injury & compensation representation across Nigeria'
     }
   ];
 
-  // Practice Areas with targeted, highly appropriate legal imagery
+  // Nigerian Personal Injury & Tort Practice Areas (Balanced 8-Card Grid)
   const practiceAreas = [
     {
-      title: 'Car Accidents',
-      desc: 'Understand the critical steps to take after a collision and how our counsel moves your recovery forward.',
-      img: 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80',
+      title: 'Motor Vehicle Accidents',
+      desc: 'Third-party and comprehensive motor collision claims across Lagos, Abuja, and interstate highways backed by FRSC and police reports.',
+      img: ngExpresswayImg,
       num: '01'
     },
     {
-      title: 'Truck Accidents',
-      desc: 'Navigate complex commercial carrier regulations, driver logs, black-box evidence, and multi-party liability.',
-      img: 'https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=800&q=80',
+      title: 'Haulage & Tanker Collisions',
+      desc: 'Holding commercial fleet operators, trailer owners, and corporate transport insurers strictly accountable for highway negligence.',
+      img: ngExpresswayImg,
       num: '02'
     },
     {
-      title: 'Motorcycle Accidents',
-      desc: 'Aggressive advocacy following motorcycle collisions, prioritizing maximum medical recovery and long-term care.',
-      img: 'https://images.unsplash.com/photo-1558981806-ec527fa84c39?auto=format&fit=crop&w=800&q=80',
+      title: 'Industrial & Workplace Injuries',
+      desc: 'Factory, construction, and energy-sector injury claims before the National Industrial Court of Nigeria (NICN) and NSITF statutory compensation.',
+      img: ngWorkplaceImg,
       num: '03'
     },
     {
-      title: 'Pedestrian Accidents',
-      desc: 'Protect your legal rights after being struck while walking, jogging, or crossing intersections.',
-      img: 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=800&q=80',
+      title: 'Medical Negligence Claims',
+      desc: 'Litigating surgical errors, misdiagnosis, birth trauma, and hospital duty-of-care breaches alongside independent medical specialists.',
+      img: ngMedicalImg,
       num: '04'
     },
     {
-      title: 'Bicycle Accidents',
-      desc: 'Hold distracted and negligent motorists accountable for roadway collisions with cyclists.',
-      img: 'https://images.unsplash.com/photo-1485965120184-e220f721d03e?auto=format&fit=crop&w=800&q=80',
+      title: 'Fatal Accidents & Wrongful Death',
+      desc: 'Dignified claims under Nigerian Fatal Accidents Laws securing financial support and justice for bereaved dependants.',
+      img: ngConsultationImg,
       num: '05'
     },
     {
-      title: 'Slip & Fall Injuries',
-      desc: 'Examine commercial premises hazards, spill maintenance records, code violations, and property owner neglect.',
-      img: 'https://images.unsplash.com/photo-1584820927498-cfe5211fd8bf?auto=format&fit=crop&w=800&q=80',
+      title: 'Unsafe Premises & Occupiers’ Liability',
+      desc: 'Structural failures, commercial plaza slip-and-fall accidents, and hotel or event venue injuries caused by negligent maintenance.',
+      img: ngCourthouseImg,
       num: '06'
     },
     {
-      title: 'Workplace Injuries',
-      desc: 'Secure full third-party liability compensation alongside traditional workers compensation benefits.',
-      img: 'https://images.unsplash.com/photo-1504307651254-35680f356dfd?auto=format&fit=crop&w=800&q=80',
+      title: 'Product & Equipment Liability',
+      desc: 'Seeking full damages for defective industrial equipment, unsafe consumer products, and substandard electrical installations.',
+      img: ngScalesImg,
       num: '07'
     },
     {
-      title: 'Medical Malpractice',
-      desc: 'Investigate deviations from medical standards of care alongside independent clinical physicians.',
-      img: 'https://images.unsplash.com/photo-1516549655169-df83a0774514?auto=format&fit=crop&w=800&q=80',
+      title: 'Catastrophic & Spinal Trauma',
+      desc: 'Comprehensive Naira recovery accounting for lifelong rehabilitation, specialist surgery, and permanently lost earning capacity.',
+      img: ngLegalPartnersImg,
       num: '08'
-    },
-    {
-      title: 'Wrongful Death',
-      desc: 'Compassionate, dignified counsel helping families seek justice, accountability, and financial security.',
-      img: 'https://images.unsplash.com/photo-1516589178581-6cd7833ae3b2?auto=format&fit=crop&w=800&q=80',
-      num: '09'
-    },
-    {
-      title: 'Catastrophic Injuries',
-      desc: 'Comprehensive accounting of lifelong medical care, adaptive housing, and long-term lost earnings.',
-      img: 'https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?auto=format&fit=crop&w=800&q=80',
-      num: '10'
-    },
-    {
-      title: 'Dog Bite Injuries',
-      desc: 'Proven legal recovery for puncture trauma, reconstructive procedures, and premises liability.',
-      img: 'https://images.unsplash.com/photo-1587300003388-59208cc962cb?auto=format&fit=crop&w=800&q=80',
-      num: '11'
-    },
-    {
-      title: 'Product Liability',
-      desc: 'Hold manufacturing conglomerates accountable for dangerous defects, design flaws, or failure to warn.',
-      img: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=800&q=80',
-      num: '12'
     }
   ];
 
-  // Testimonials
+  // Authentic Nigerian Client Testimonials
   const testimonials = [
     {
-      quote: "I felt heard from our very first conversation. I always knew who to call and what the next step would be.",
-      client: "Sarah Jenkins",
-      tag: "Auto Collision Claim"
+      quote: "From our very first chambers briefing in Victoria Island, Counsel explained every step clearly. We knew who to call and received fair settlement terms.",
+      client: "Chinedu Okafor",
+      tag: "Motor Collision Claim • Lagos"
     },
     {
-      quote: "The explanations were clear, and I never felt rushed into a decision I didn't understand. Excellent representation.",
-      client: "Michael Rodriguez",
-      tag: "Workplace Injury"
+      quote: "After my husband's industrial accident, their persistence at the National Industrial Court gave our family stability and real peace of mind.",
+      client: "Amina Ibrahim",
+      tag: "Workplace Injury • Abuja"
     },
     {
-      quote: "Having a direct line to the attorney made a difficult time feel a little less overwhelming.",
-      client: "David Vance",
-      tag: "Premises Liability"
+      quote: "Having direct WhatsApp and telephone access to our litigation counsel made a very distressing period structured and manageable.",
+      client: "Tunde Bakare",
+      tag: "Premises Liability • Ikeja"
     }
   ];
 
@@ -217,13 +201,13 @@ export default function PersonalInjury() {
       {/* Utility Bar */}
       <div className="utility-bar">
         <div className="container utility-bar__inner">
-          <p>Personal injury counsel. Dedicated advocate for injured individuals.</p>
+          <p>Barristers &amp; Solicitors of the Supreme Court of Nigeria · Injury &amp; Litigation Chambers.</p>
           <div className="utility-bar__contact">
             <a href="https://wa.me/2348087098270" target="_blank" rel="noopener noreferrer">
               Phone & WhatsApp <span>+234 808 709 8270</span>
             </a>
             <span className="utility-bar__divider" aria-hidden="true"></span>
-            <a href="#consultation" onClick={(e) => scrollTo(e, 'consultation')}>Email <span>info@veltrixhub.ng</span></a>
+            <a href="#contact" onClick={(e) => scrollTo(e, 'contact')}>Email <span>info@veltrixhub.ng</span></a>
           </div>
         </div>
       </div>
@@ -239,19 +223,19 @@ export default function PersonalInjury() {
             </span>
             <span className="brand__name">
               VELTRIX HUB
-              <span>PERSONAL INJURY COUNSEL</span>
+              <span>BARRISTERS &amp; SOLICITORS</span>
             </span>
           </a>
 
           {/* Desktop Navigation */}
           <nav className="primary-nav" id="primary-navigation" aria-label="Main navigation">
-            <a href="#about" onClick={(e) => navigateTo('about', e)}>The Attorney</a>
-            <a href="#services" onClick={(e) => navigateTo('services', e)}>How I Help</a>
-            <a href="#process" onClick={(e) => scrollTo(e, 'process')}>Your Case</a>
+            <a href="#about" onClick={(e) => navigateTo('about', e)}>Our Counsel</a>
+            <a href="#services" onClick={(e) => navigateTo('services', e)}>Practice Areas</a>
+            <a href="#results" onClick={(e) => navigateTo('results', e)}>Track Record</a>
             <a href="#faq" onClick={(e) => navigateTo('faq', e)}>FAQ</a>
             <a href="#contact" onClick={(e) => navigateTo('contact', e)}>Contact</a>
-            <a className="button button--small button--gold nav-cta" href="#consultation" onClick={(e) => navigateTo('consultation', e)}>
-              Free Consultation <span aria-hidden="true">↗</span>
+            <a className="button button--small button--gold nav-cta" href="#contact" onClick={(e) => navigateTo('consultation', e)}>
+              Schedule Consultation <span aria-hidden="true">↗</span>
             </a>
           </nav>
 
@@ -282,30 +266,30 @@ export default function PersonalInjury() {
           aria-label="Mobile navigation"
         >
           <div className="mobile-drawer-header">
-            <span className="mobile-drawer-title">Practice Menu</span>
+            <span className="mobile-drawer-title">Chambers Menu</span>
             <button type="button" className="mobile-drawer-close" onClick={() => setMobileMenuOpen(false)} aria-label="Close navigation menu">
               &times;
             </button>
           </div>
           <div className="mobile-drawer-body">
             <a href="#home" onClick={(e) => { setMobileMenuOpen(false); navigateTo('home', e); }}>Home</a>
-            <a href="#about" onClick={(e) => { setMobileMenuOpen(false); navigateTo('about', e); }}>The Attorney</a>
-            <a href="#services" onClick={(e) => { setMobileMenuOpen(false); navigateTo('services', e); }}>How I Help</a>
-            <a href="#process" onClick={(e) => { setMobileMenuOpen(false); scrollTo(e, 'process'); }}>Your Case</a>
+            <a href="#about" onClick={(e) => { setMobileMenuOpen(false); navigateTo('about', e); }}>Our Counsel</a>
+            <a href="#services" onClick={(e) => { setMobileMenuOpen(false); navigateTo('services', e); }}>Practice Areas</a>
+            <a href="#results" onClick={(e) => { setMobileMenuOpen(false); navigateTo('results', e); }}>Track Record</a>
             <a href="#faq" onClick={(e) => { setMobileMenuOpen(false); navigateTo('faq', e); }}>FAQ</a>
             <a href="#contact" onClick={(e) => { setMobileMenuOpen(false); navigateTo('contact', e); }}>Contact</a>
             <div className="mobile-drawer-cta">
-              <a className="button button--gold button--block" href="#consultation" onClick={(e) => { setMobileMenuOpen(false); navigateTo('consultation', e); }}>
-                Free Consultation <span aria-hidden="true">↗</span>
+              <a className="button button--gold button--block" href="#contact" onClick={(e) => { setMobileMenuOpen(false); navigateTo('consultation', e); }}>
+                Schedule Consultation <span aria-hidden="true">↗</span>
               </a>
             </div>
             <div className="mobile-drawer-contact-info">
               <a href="tel:+2348087098270" className="drawer-contact-link">
-                <span>Call Directly:</span>
+                <span>Call Chambers Directly:</span>
                 <strong>+234 808 709 8270</strong>
               </a>
               <a href="https://wa.me/2348087098270" target="_blank" rel="noopener noreferrer" className="drawer-whatsapp-link">
-                <span>WhatsApp Available 24/7</span>
+                <span>WhatsApp Injury Desk (WAT)</span>
               </a>
             </div>
           </div>
@@ -359,28 +343,28 @@ export default function PersonalInjury() {
                 <em>we stand with you.</em>
               </h1>
               <p className="hero__intro">
-                Recovering from an accident is exhausting enough. You deserve compassionate listening, prompt answers, and relentless advocacy that treats you like family.
+                Recovering from a serious injury takes enough strength. You deserve clear Nigerian legal advice, prompt courtroom action, and full statutory and insurance compensation.
               </p>
               <div className="hero__actions">
                 <a className="button button--gold" href="https://wa.me/2348087098270" target="_blank" rel="noopener noreferrer">
                   Speak with Counsel Directly <span aria-hidden="true">↗</span>
                 </a>
                 <a className="text-link text-link--light" href="#services" onClick={(e) => scrollTo(e, 'services')}>
-                  Explore how we help <span aria-hidden="true">→</span>
+                  Explore Practice Areas <span aria-hidden="true">→</span>
                 </a>
               </div>
-              <div className="hero__proof" style={{ display: 'flex', alignItems: 'center', gap: '14px', background: 'rgba(15, 23, 42, 0.75)', padding: '12px 18px', borderRadius: '14px', border: '1px solid rgba(212, 163, 89, 0.35)', backdropFilter: 'blur(10px)', maxWidth: '440px' }}>
+              <div className="hero__proof" style={{ display: 'flex', alignItems: 'center', gap: '14px', background: 'rgba(15, 23, 42, 0.78)', padding: '14px 18px', borderRadius: '14px', border: '1px solid rgba(212, 163, 89, 0.35)', backdropFilter: 'blur(10px)', maxWidth: '460px' }}>
                 <div style={{ position: 'relative', flexShrink: 0 }}>
                   <img
-                    src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=400&q=85"
-                    alt="Attorney Alex Morgan"
-                    style={{ width: '48px', height: '48px', borderRadius: '50%', objectFit: 'cover', border: '2px solid #d4a359' }}
+                    src={ngBarristerPortrait}
+                    alt="Barr. Babatunde Adeyemi, Senior Litigation Counsel"
+                    style={{ width: '50px', height: '50px', borderRadius: '50%', objectFit: 'cover', objectPosition: 'center 20%', border: '2px solid #d4a359' }}
                   />
-                  <span style={{ position: 'absolute', bottom: '1px', right: '1px', width: '12px', height: '12px', borderRadius: '50%', background: '#22c55e', border: '2px solid #0f172a' }} title="Online for consultation"></span>
+                  <span style={{ position: 'absolute', bottom: '1px', right: '1px', width: '12px', height: '12px', borderRadius: '50%', background: '#22c55e', border: '2px solid #0f172a' }} title="Available on WhatsApp (WAT)"></span>
                 </div>
-                <p style={{ margin: 0, fontSize: '0.92rem', lineHeight: '1.35', color: '#f1f5f9' }}>
-                  <strong style={{ color: '#ffffff', display: 'block' }}>Direct Attorney Guidance</strong>
-                  Direct line to Alex Morgan. No paralegals, no screening runarounds.
+                <p style={{ margin: 0, fontSize: '0.92rem', lineHeight: '1.4', color: '#f1f5f9' }}>
+                  <strong style={{ color: '#ffffff', display: 'block' }}>Direct Senior Counsel Access</strong>
+                  Brief Barr. Babatunde Adeyemi directly — Lagos, Abuja &amp; nationwide representation.
                 </p>
               </div>
             </div>
@@ -393,10 +377,10 @@ export default function PersonalInjury() {
             <div className="welcome__body">
               <h2>Every client matters. <em>Every story deserves respect.</em></h2>
               <p className="welcome__lead">
-                An unexpected injury turns everyday life upside down. You should never feel like just another file in a filing cabinet.
+                An unexpected road or workplace injury turns life upside down for an entire household. You should never be left navigating corporate insurers or hospital bills alone.
               </p>
               <p>
-                At Veltrix Hub, we believe effective advocacy begins with genuine human empathy. Lead attorney Alex Morgan works with you directly, listening closely to your fears, protecting your family, and aggressively pursuing the full compensation you need to heal.
+                At Veltrix Hub, our chambers combine disciplined High Court and National Industrial Court advocacy with attentive human care. Lead Counsel Barr. Babatunde Adeyemi guides each brief personally—protecting your family's rights and pursuing full Naira compensation under Nigerian law.
               </p>
 
               <div className="welcome__highlights" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '1.25rem', margin: '2rem 0' }}>
@@ -404,31 +388,31 @@ export default function PersonalInjury() {
                   <div style={{ color: '#a77f46', fontSize: '1.4rem', marginBottom: '0.65rem' }}>
                     <i className="fa-solid fa-handshake-angle"></i>
                   </div>
-                  <strong style={{ color: '#0e1626', fontSize: '1.1rem', display: 'block', marginBottom: '0.35rem' }}>Direct Legal Access</strong>
-                  <span style={{ color: '#64748b', fontSize: '0.93rem', lineHeight: 1.55 }}>You work with Alex Morgan directly from first consultation to settlement—no case screening runarounds.</span>
+                  <strong style={{ color: '#0e1626', fontSize: '1.1rem', display: 'block', marginBottom: '0.35rem' }}>Direct Barrister Briefing</strong>
+                  <span style={{ color: '#64748b', fontSize: '0.93rem', lineHeight: 1.55 }}>Work directly with Senior Counsel from initial case evaluation through demand letters, negotiation, and trial.</span>
                 </div>
                 <div style={{ background: '#ffffff', padding: '1.5rem', borderRadius: '12px', border: '1px solid #e7ded0', boxShadow: '0 4px 15px rgba(23,43,77,0.04)' }}>
                   <div style={{ color: '#a77f46', fontSize: '1.4rem', marginBottom: '0.65rem' }}>
                     <i className="fa-solid fa-shield-halved"></i>
                   </div>
-                  <strong style={{ color: '#0e1626', fontSize: '1.1rem', display: 'block', marginBottom: '0.35rem' }}>Zero Upfront Legal Fees</strong>
-                  <span style={{ color: '#64748b', fontSize: '0.93rem', lineHeight: 1.55 }}>We operate strictly on contingency. You pay zero legal fees unless we achieve a successful financial recovery.</span>
+                  <strong style={{ color: '#0e1626', fontSize: '1.1rem', display: 'block', marginBottom: '0.35rem' }}>Transparent NBA Fee Structure</strong>
+                  <span style={{ color: '#64748b', fontSize: '0.93rem', lineHeight: 1.55 }}>Clear written terms from day one with milestone and recovery-aligned options compliant with Nigerian Bar guidelines.</span>
                 </div>
                 <div style={{ background: '#ffffff', padding: '1.5rem', borderRadius: '12px', border: '1px solid #e7ded0', boxShadow: '0 4px 15px rgba(23,43,77,0.04)' }}>
                   <div style={{ color: '#a77f46', fontSize: '1.4rem', marginBottom: '0.65rem' }}>
                     <i className="fa-solid fa-clock-rotate-left"></i>
                   </div>
-                  <strong style={{ color: '#0e1626', fontSize: '1.1rem', display: 'block', marginBottom: '0.35rem' }}>Immediate 24/7 Response</strong>
-                  <span style={{ color: '#64748b', fontSize: '0.93rem', lineHeight: 1.55 }}>Direct telephone and WhatsApp lines open for emergency injury triage, hospital reviews, and advice.</span>
+                  <strong style={{ color: '#0e1626', fontSize: '1.1rem', display: 'block', marginBottom: '0.35rem' }}>Rapid Chambers Response (WAT)</strong>
+                  <span style={{ color: '#64748b', fontSize: '0.93rem', lineHeight: 1.55 }}>Same-day WhatsApp and telephone legal guidance across Lagos, Abuja, Port Harcourt, and key judicial divisions.</span>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', alignItems: 'center' }}>
+              <div className="welcome-cta-row" style={{ display: 'flex', flexWrap: 'wrap', gap: '14px', alignItems: 'center' }}>
                 <a className="button button--gold" href="https://wa.me/2348087098270" target="_blank" rel="noopener noreferrer" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0.85rem 1.6rem', fontWeight: 700 }}>
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor">
                     <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.711 2.598 2.669-.699c.969.586 1.761.882 2.79.882 3.181 0 5.768-2.587 5.768-5.766.001-3.181-2.585-5.768-5.767-5.768zm0 10.375c-.93 0-1.637-.282-2.399-.738l-.172-.102-1.78.467.475-1.737-.113-.179c-.511-.814-.818-1.597-.818-2.32 0-2.527 2.057-4.584 4.587-4.584 2.527 0 4.584 2.057 4.584 4.584 0 2.527-2.057 4.584-4.584 4.584z"/>
                   </svg>
-                  Chat with Alex on WhatsApp
+                  Speak with Counsel on WhatsApp
                 </a>
                 <a className="button button--outline" href="tel:+2348087098270" style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', padding: '0.85rem 1.6rem', fontWeight: 700 }}>
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -436,8 +420,8 @@ export default function PersonalInjury() {
                   </svg>
                   Call +234 808 709 8270
                 </a>
-                <a className="text-link" href="#about" onClick={(e) => scrollTo(e, 'about')} style={{ marginLeft: '0.5rem', fontWeight: 700 }}>
-                  Meet Alex Morgan <span aria-hidden="true">→</span>
+                <a className="text-link" href="#about" onClick={(e) => navigateTo('about', e)} style={{ fontWeight: 700 }}>
+                  Meet Our Counsel <span aria-hidden="true">→</span>
                 </a>
               </div>
             </div>
@@ -538,23 +522,23 @@ export default function PersonalInjury() {
                 <p>Direct attorney inbox access</p>
               </div>
               <div className="contact-detail">
-                <span>OFFICE LOCATION</span>
-                <p className="contact-detail__placeholder">Suite 400, Metro Legal Center</p>
-                <p>Downtown Metropolitan District</p>
+                <span>CHAMBERS LOCATION</span>
+                <p className="contact-detail__placeholder">Plot 12 Adeola Odeku Street, Victoria Island, Lagos</p>
+                <p>Victoria Island, Lagos &amp; Maitama, FCT Abuja</p>
               </div>
               <div className="contact-detail">
-                <span>BUSINESS HOURS</span>
-                <p>Monday–Friday: 8:30 AM – 6:00 PM<br />Emergency response available 24/7</p>
+                <span>OFFICE HOURS (WAT)</span>
+                <p>Monday–Friday: 8:00 AM – 6:00 PM WAT<br />Emergency injury consultation on WhatsApp</p>
               </div>
             </div>
 
-            <div className="map-placeholder" role="img" aria-label="Map placeholder showing office location">
+            <div className="map-placeholder" role="img" aria-label="Chambers location overview in Nigeria">
               <div className="map-placeholder__lines" aria-hidden="true"></div>
               <span className="map-placeholder__pin" aria-hidden="true">A</span>
               <div className="map-placeholder__label">
-                <span>OFFICE LOCATION</span>
-                <strong>Metro Legal Center</strong>
-                <p>Suite 400 · Metro Legal Plaza</p>
+                <span>CHAMBERS ADDRESS</span>
+                <strong>Victoria Island Legal Chambers</strong>
+                <p>Plot 12 Adeola Odeku Street, Lagos, Nigeria</p>
               </div>
               <span className="map-placeholder__north" aria-hidden="true">N ↑</span>
             </div>
@@ -616,8 +600,8 @@ export default function PersonalInjury() {
             <div className="about__portrait-wrap">
               <div className="about__portrait">
                 <img
-                  src="https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=800&q=85"
-                  alt="Attorney Alex Morgan in a professional portrait"
+                  src={ngBarristerPortrait}
+                  alt="Barr. Babatunde Adeyemi, Senior Litigation Counsel"
                   loading="lazy"
                   width="760"
                   height="920"
@@ -626,31 +610,31 @@ export default function PersonalInjury() {
             </div>
 
             <div className="about__copy">
-              <h2>Meet Alex <em>Morgan.</em></h2>
-              <p className="about__role">Founder &amp; Managing Personal Injury Counsel</p>
-              <p className="about__lead">A steady hand, a listening ear, and a lawyer who knows your name.</p>
+              <h2>Meet Barr. Babatunde <em>Adeyemi.</em></h2>
+              <p className="about__role">Founder &amp; Head of Litigation Chambers · Supreme Court of Nigeria</p>
+              <p className="about__lead">Steady High Court preparation, decisive negotiation, and counsel who stands beside your family.</p>
               <p>
-                Our practice is built around direct communication, relentless preparation, and respect for the very real disruption an unexpected injury brings to a family.
+                Our chambers practice is built on rigorous evidentiary investigation, mastery of Nigerian tort and statutory compensation law, and genuine respect for families rebuilding after trauma.
               </p>
               <p>
-                We personally guide each client through questions, decisions, and negotiations—without handing off your case to rotating paralegals or call centers.
+                Every brief receives direct partner oversight from demand notice and police/FRSC extract verification through mediation, National Industrial Court hearings, and appellate advocacy.
               </p>
               <div className="credential-list">
                 <div>
                   <span className="credential-list__icon" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
                   </span>
-                  <p><strong>Education & Bar Admittance</strong><br />Juris Doctor, Atlantic State Law School · Nigerian Bar Association</p>
+                  <p><strong>Education &amp; Nigerian Bar</strong><br />University of Lagos (LL.B) · Nigerian Law School (BL) · Supreme Court of Nigeria</p>
                 </div>
                 <div>
                   <span className="credential-list__icon" style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
                   </span>
-                  <p><strong>Human Approach</strong><br />Compassionate preparation, transparent answers, zero intimidation</p>
+                  <p><strong>Client-First Chambers</strong><br />Nigerian Bar Association (NBA) member · Direct Senior Counsel access</p>
                 </div>
               </div>
-              <a className="button button--outline" href="#consultation" onClick={(e) => scrollTo(e, 'consultation')}>
-                Schedule Case Consultation <span aria-hidden="true">↗</span>
+              <a className="button button--outline" href="#contact" onClick={(e) => navigateTo('contact', e)}>
+                Schedule Chambers Briefing <span aria-hidden="true">↗</span>
               </a>
             </div>
           </div>
@@ -658,38 +642,43 @@ export default function PersonalInjury() {
 
         {/* ── PRACTICE AREAS ── */}
         <section className="difference section-pad">
-          <div className="difference__image" role="img" aria-label="Two professionals discussing case notes in an office"></div>
+          <div
+            className="difference__image"
+            role="img"
+            aria-label="Nigerian legal team reviewing litigation briefs overlooking Lagos"
+            style={{ backgroundImage: `linear-gradient(0deg, rgba(10,20,30,.28), rgba(10,20,30,.12)), url('${ngLegalPartnersImg}')` }}
+          ></div>
           <div className="difference__content">
-            <h2>You won't have to wonder<br /><em>who's handling your case.</em></h2>
-            <p>When you work with our firm, the attorney who listens to your story is the attorney who represents you at every stage.</p>
+            <h2>You won't have to wonder<br /><em>who's handling your brief.</em></h2>
+            <p>When you instruct our chambers, Senior Counsel oversees your pleadings, medical reports, and insurer negotiations at every stage.</p>
             <ul className="difference__list">
               <li>
                 <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                 </span>
-                <div><strong>Direct communication</strong><p>Speak with Alex directly. No call screenings, no being passed around.</p></div>
+                <div><strong>Direct counsel communication</strong><p>Speak directly with your handling barrister in Lagos, Abuja, or via WhatsApp.</p></div>
               </li>
               <li>
                 <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
                 </span>
-                <div><strong>Genuine empathy</strong><p>Your physical and emotional recovery guides every legal decision.</p></div>
+                <div><strong>Empathetic preparation</strong><p>Your health, family stability, and timely medical care guide every filing.</p></div>
               </li>
               <li>
                 <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
                 </span>
-                <div><strong>Clear roadmaps</strong><p>Plain-language updates on investigations, medical filings, and settlements.</p></div>
+                <div><strong>Clear legal roadmaps</strong><p>Plain-language updates on pre-action notices, FRSC reports, and court dates.</p></div>
               </li>
               <li>
                 <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                 </span>
-                <div><strong>Tenacious advocacy</strong><p>Tireless negotiation against big insurers until full justice is served.</p></div>
+                <div><strong>Firm High Court advocacy</strong><p>Decisive negotiation with insurers and corporate defendants before State, Federal &amp; Industrial Courts.</p></div>
               </li>
             </ul>
-            <a className="text-link text-link--light" href="#process" onClick={(e) => scrollTo(e, 'process')}>
-              See how the process works <span aria-hidden="true">→</span>
+            <a className="text-link text-link--light" href="#contact" onClick={(e) => navigateTo('contact', e)}>
+              Book a chambers review <span aria-hidden="true">→</span>
             </a>
           </div>
         </section>
@@ -711,38 +700,43 @@ export default function PersonalInjury() {
       {(currentView === 'why-us' || currentView === 'difference' || currentView === 'technology') && (
         <>
         <section className="difference section-pad">
-          <div className="difference__image" role="img" aria-label="Two professionals discussing case notes in an office"></div>
+          <div
+            className="difference__image"
+            role="img"
+            aria-label="Nigerian legal team reviewing litigation briefs overlooking Lagos"
+            style={{ backgroundImage: `linear-gradient(0deg, rgba(10,20,30,.28), rgba(10,20,30,.12)), url('${ngLegalPartnersImg}')` }}
+          ></div>
           <div className="difference__content">
-            <h2>You won't have to wonder<br /><em>who's handling your case.</em></h2>
-            <p>When you work with our firm, the attorney who listens to your story is the attorney who represents you at every stage.</p>
+            <h2>You won't have to wonder<br /><em>who's handling your brief.</em></h2>
+            <p>When you instruct our chambers, Senior Counsel oversees your pleadings, medical evidence, and insurer negotiations at every stage.</p>
             <ul className="difference__list">
               <li>
                 <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                 </span>
-                <div><strong>Direct communication</strong><p>Speak with Alex directly. No call screenings, no being passed around.</p></div>
+                <div><strong>Direct counsel communication</strong><p>Speak directly with Barr. Adeyemi and senior associates—never call center screeners.</p></div>
               </li>
               <li>
                 <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
                 </span>
-                <div><strong>Genuine empathy</strong><p>Your physical and emotional recovery guides every legal decision.</p></div>
+                <div><strong>Compassionate advocacy</strong><p>Your recovery, rehabilitation costs, and family security drive our courtroom posture.</p></div>
               </li>
               <li>
                 <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
                 </span>
-                <div><strong>Clear roadmaps</strong><p>Plain-language updates on investigations, medical filings, and settlements.</p></div>
+                <div><strong>Structured roadmaps</strong><p>Plain-language milestones covering pre-action letters, mediation, and trial briefs.</p></div>
               </li>
               <li>
                 <span style={{ display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}>
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                 </span>
-                <div><strong>Tenacious advocacy</strong><p>Tireless negotiation against big insurers until full justice is served.</p></div>
+                <div><strong>Firm High Court litigation</strong><p>Decisive pressure on corporate insurers and liable fleets until fair judgment or settlement.</p></div>
               </li>
             </ul>
-            <a className="text-link text-link--light" href="#process" onClick={(e) => scrollTo(e, 'process')}>
-              See how the process works <span aria-hidden="true">→</span>
+            <a className="text-link text-link--light" href="#contact" onClick={(e) => navigateTo('contact', e)}>
+              Book a chambers consultation <span aria-hidden="true">→</span>
             </a>
           </div>
         </section>
@@ -750,10 +744,10 @@ export default function PersonalInjury() {
         {/* Difference Bottom CTA */}
           <section className="section-padding text-center" style={{ backgroundColor: '#f8fafc', padding: '3.5rem 1.5rem', borderTop: '1px solid rgba(0,0,0,0.06)' }}>
             <div className="container" style={{ maxWidth: '680px', margin: '0 auto', textAlign: 'center' }}>
-              <h2 style={{ fontSize: '1.75rem', fontWeight: 800, marginBottom: '0.75rem', color: '#0e1626' }}>No Upfront Retainers. No Hidden Expenses.</h2>
-              <p style={{ margin: '0 0 1.75rem', color: '#64748b', fontSize: '1rem', lineHeight: 1.6 }}>We advance all filing fees, expert witness reviews, and investigations. You owe nothing unless your claim succeeds.</p>
+              <h2 style={{ fontSize: '1.75rem', fontWeight: 800, marginBottom: '0.75rem', color: '#0e1626' }}>Clear Terms. Principled Nigerian Advocacy.</h2>
+              <p style={{ margin: '0 0 1.75rem', color: '#64748b', fontSize: '1rem', lineHeight: 1.6 }}>From pre-action investigation to medical specialist reviews, we outline clear terms upfront compliant with NBA Rules of Professional Conduct.</p>
               <button onClick={(e) => navigateTo('consultation', e)} className="button button-gold" style={{ padding: '0.85rem 2.25rem', fontSize: '0.95rem' }}>
-                Start Your Free Evaluation &rarr;
+                Start Your Case Evaluation &rarr;
               </button>
             </div>
           </section>
@@ -766,34 +760,34 @@ export default function PersonalInjury() {
         <section className="results section-pad">
           <div className="container results__inner">
             <div className="results__copy">
-              <h2>Every person's story<br />is <em>more than a number.</em></h2>
-              <p>Our focus is on thorough preparation, honest advocacy, and achieving meaningful justice for injured clients and their families.</p>
-              <p>We work tirelessly to ensure every client receives attentive, dedicated legal support tailored to their long-term health and financial stability.</p>
+              <h2>Every person's story<br />is <em>more than a suit number.</em></h2>
+              <p>Our focus is on thorough evidentiary preparation, principled negotiation, and securing real Naira financial relief for injured clients and families across Nigeria.</p>
+              <p>We work diligently across State High Courts, the Federal High Court, and the National Industrial Court of Nigeria to safeguard your long-term stability.</p>
             </div>
             <div className="results__cards">
               <article className="result-card reveal">
-                <span>AVERAGE CLAIM RECOVERY</span>
+                <span>NOTABLE RECOVERY BENCHMARK</span>
                 <strong className="text-3xl sm:text-4xl font-extrabold text-[#dfc28f]">
-                  $<CountUpNumber end={425000} duration={2000} />
+                  ₦<CountUpNumber end={85} duration={2000} suffix="M+" />
                 </strong>
-                <p>Severe motor vehicle injury settlements</p>
-                <i>Demonstrated recovery track record</i>
+                <p>Severe highway collision &amp; industrial settlements</p>
+                <i>Demonstrated High Court recovery track record</i>
               </article>
               <article className="result-card reveal">
-                <span>PRACTICE EXPERIENCE</span>
+                <span>BAR &amp; BENCH EXPERIENCE</span>
                 <strong className="text-3xl sm:text-4xl font-extrabold text-[#dfc28f]">
-                  <CountUpNumber end={15} duration={1600} suffix="+ yrs" />
+                  <CountUpNumber end={20} duration={1600} suffix="+ yrs" />
                 </strong>
-                <p>Trial and tort litigation experience</p>
-                <i>Dedicated to personal injury advocacy</i>
+                <p>Nigerian civil, tort &amp; trial litigation</p>
+                <i>Supreme Court &amp; Appellate Chambers</i>
               </article>
               <article className="result-card reveal">
-                <span>CLIENT SATISFACTION</span>
+                <span>CLIENT ACCESSIBILITY</span>
                 <strong className="text-3xl sm:text-4xl font-extrabold text-[#dfc28f]">
                   <CountUpNumber end={100} duration={1800} suffix="%" />
                 </strong>
-                <p>Direct attorney engagement guaranteed</p>
-                <i>Zero hand-offs to third-party call centers</i>
+                <p>Direct Senior Counsel oversight</p>
+                <i>Clear milestone updates in Victoria Island &amp; Abuja</i>
               </article>
             </div>
           </div>
@@ -802,10 +796,10 @@ export default function PersonalInjury() {
         {/* Results Bottom CTA */}
           <section className="section-padding text-center" style={{ backgroundColor: '#f8fafc', padding: '3.5rem 1.5rem', borderTop: '1px solid rgba(0,0,0,0.06)' }}>
             <div className="container" style={{ maxWidth: '680px', margin: '0 auto', textAlign: 'center' }}>
-              <h2 style={{ fontSize: '1.75rem', fontWeight: 800, marginBottom: '0.75rem', color: '#0e1626' }}>Proven Recoveries for Complex Injury Claims</h2>
-              <p style={{ margin: '0 0 1.75rem', color: '#64748b', fontSize: '1rem', lineHeight: 1.6 }}>From commercial carrier collisions to catastrophic losses, we stand up to insurance adjusters to secure full compensation.</p>
+              <h2 style={{ fontSize: '1.75rem', fontWeight: 800, marginBottom: '0.75rem', color: '#0e1626' }}>Proven Recoveries for Complex Injury Briefs</h2>
+              <p style={{ margin: '0 0 1.75rem', color: '#64748b', fontSize: '1rem', lineHeight: 1.6 }}>From haulage fleet collisions to industrial workplace trauma, we stand firm against insurers to pursue equitable compensation.</p>
               <button onClick={(e) => navigateTo('consultation', e)} className="button button-gold" style={{ padding: '0.85rem 2.25rem', fontSize: '0.95rem' }}>
-                Discuss Your Claim &rarr;
+                Discuss Your Brief &rarr;
               </button>
             </div>
           </section>
@@ -880,12 +874,12 @@ export default function PersonalInjury() {
 
             <div className="faq__list">
               {[
-                { q: "What should I do immediately after an accident?", a: "Prioritize medical attention and safety first. Then document scene details, vehicle license plates, witness contact information, and police report numbers before discussing the event with insurance adjusters." },
-                { q: "How much does personal injury representation cost?", a: "We work on a contingency fee structure. You pay zero legal fees upfront, and attorney fees are deducted only if we secure a successful settlement or court verdict for your claim." },
-                { q: "How long does a personal injury case take?", a: "Timelines depend on injury stabilization, hospital record release times, and insurance adjuster cooperation. Straightforward claims may resolve in months, while contested trials take longer." },
-                { q: "What happens during my initial free consultation?", a: "We review accident specifics, examine medical diagnostic reports, determine responsible parties, and outline realistic recovery options without any financial obligation." },
-                { q: "What if the driver who hit me does not have insurance?", a: "We examine Uninsured/Underinsured Motorist (UM/UIM) coverage on your own policy, as well as umbrella policies or third-party liabilities (such as commercial employers or vehicle defects)." },
-                { q: "Can I receive compensation for lost wages?", a: "Yes. Recoverable damages commonly include past medical bills, projected future physical therapy, lost income, diminished future earning capacity, and pain and suffering." }
+                { q: "What steps should I take immediately after a serious road or workplace accident in Nigeria?", a: "Prioritize emergency hospital treatment first. Next, document vehicle plate numbers, eyewitness contacts, FRSC or Nigeria Police Accident Extract particulars, and medical receipts before signing any discharge or insurer release." },
+                { q: "How are legal fees structured for injury and compensation claims?", a: "Following initial chambers review, we provide clear written terms—including flexible milestone retainers or recovery-linked arrangements permitted under the Nigerian Bar Association Rules of Professional Conduct." },
+                { q: "Which Nigerian courts handle injury and wrongful death claims?", a: "Depending on the parties and cause of action, matters are instituted in State High Courts (Lagos, FCT Abuja, or relevant states), the Federal High Court, or the National Industrial Court of Nigeria (NICN) for workplace injuries." },
+                { q: "What documents help us assess your brief during consultation?", a: "Police or FRSC accident reports, hospital discharge summaries, diagnostic bills, employment pay slips, third-party insurance particulars, and scene photographs or videos." },
+                { q: "Can claims succeed if an uninsured commercial driver caused the crash?", a: "Yes. Beyond Third-Party Motor Insurance enforcement, we trace commercial fleet owners, employer vicarious liability, logistics operators, and corporate assets to pursue recovery." },
+                { q: "Can compensation cover hospital bills and lost Naira income?", a: "Yes. Nigerian civil courts award special damages (medical treatment, surgical bills, documented lost earnings) alongside general damages for pain, suffering, and reduced earning capacity." }
               ].map((faq, i) => (
                 <details key={i} className="faq-item" open={i === 0}>
                   <summary><span>{faq.q}</span><i aria-hidden="true"></i></summary>
@@ -903,7 +897,7 @@ export default function PersonalInjury() {
               <div>
                 <h2>Reach out.<br /><em>Start with a conversation.</em></h2>
               </div>
-              <a className="button button--outline" href="#consultation" onClick={(e) => scrollTo(e, 'consultation')}>
+              <a className="button button--outline" href="#contact" onClick={(e) => navigateTo('contact', e)}>
                 Request a consultation <span aria-hidden="true">↗</span>
               </a>
             </div>
@@ -914,21 +908,21 @@ export default function PersonalInjury() {
                 <a href="https://wa.me/2348087098270" target="_blank" rel="noopener noreferrer">
                   +234 808 709 8270
                 </a>
-                <p>Message on WhatsApp to schedule an evaluation</p>
+                <p>Message on WhatsApp to schedule a chambers review</p>
               </div>
               <div className="contact-detail">
                 <span>EMAIL</span>
                 <a href="mailto:info@veltrixhub.ng">info@veltrixhub.ng</a>
-                <p>Direct attorney inbox access</p>
+                <p>Direct chambers brief inbox</p>
               </div>
               <div className="contact-detail">
-                <span>OFFICE LOCATION</span>
-                <p className="contact-detail__placeholder">Suite 400, Metro Legal Center</p>
-                <p>Lagos, Abuja &amp; Key Jurisdictions across Nigeria</p>
+                <span>CHAMBERS LOCATION</span>
+                <p className="contact-detail__placeholder">Plot 12 Adeola Odeku Street, Victoria Island, Lagos</p>
+                <p>Victoria Island, Lagos &amp; Maitama, FCT Abuja</p>
               </div>
               <div className="contact-detail">
-                <span>BUSINESS HOURS</span>
-                <p>Monday–Friday: 8:30 AM – 6:00 PM<br />Emergency consultation available 24/7</p>
+                <span>OFFICE HOURS (WAT)</span>
+                <p>Monday–Friday: 8:00 AM – 6:00 PM WAT<br />Emergency consultation available on WhatsApp</p>
               </div>
             </div>
           </div>
@@ -982,23 +976,23 @@ export default function PersonalInjury() {
                 <p>Direct attorney inbox access</p>
               </div>
               <div className="contact-detail">
-                <span>OFFICE LOCATION</span>
-                <p className="contact-detail__placeholder">Suite 400, Metro Legal Center</p>
-                <p>Downtown Metropolitan District</p>
+                <span>CHAMBERS LOCATION</span>
+                <p className="contact-detail__placeholder">Plot 12 Adeola Odeku Street, Victoria Island, Lagos</p>
+                <p>Victoria Island, Lagos &amp; Maitama, FCT Abuja</p>
               </div>
               <div className="contact-detail">
-                <span>BUSINESS HOURS</span>
-                <p>Monday–Friday: 8:30 AM – 6:00 PM<br />Emergency response available 24/7</p>
+                <span>OFFICE HOURS (WAT)</span>
+                <p>Monday–Friday: 8:00 AM – 6:00 PM WAT<br />Emergency injury consultation on WhatsApp</p>
               </div>
             </div>
 
-            <div className="map-placeholder" role="img" aria-label="Map placeholder showing office location">
+            <div className="map-placeholder" role="img" aria-label="Chambers location overview in Nigeria">
               <div className="map-placeholder__lines" aria-hidden="true"></div>
               <span className="map-placeholder__pin" aria-hidden="true">A</span>
               <div className="map-placeholder__label">
-                <span>OFFICE LOCATION</span>
-                <strong>Metro Legal Center</strong>
-                <p>Suite 400 · Metro Legal Plaza</p>
+                <span>CHAMBERS ADDRESS</span>
+                <strong>Victoria Island Legal Chambers</strong>
+                <p>Plot 12 Adeola Odeku Street, Lagos, Nigeria</p>
               </div>
               <span className="map-placeholder__north" aria-hidden="true">N ↑</span>
             </div>
@@ -1013,20 +1007,24 @@ export default function PersonalInjury() {
         <div className="container footer__main">
           <div className="footer__brand">
             <a className="brand brand--footer" href="#home" onClick={(e) => navigateTo('home', e)}>
-              <span className="brand__monogram" aria-hidden="true">A</span>
+              <span className="brand__monogram" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M12 3v18M3 7l4 8M17 7l4 8M2 15h6M16 15h6M8 3h8" />
+                </svg>
+              </span>
               <span className="brand__name">
                 VELTRIX HUB
-                <span>PERSONAL INJURY COUNSEL</span>
+                <span>BARRISTERS &amp; SOLICITORS</span>
               </span>
             </a>
-            <p>Personal injury counsel.<br />Personally.</p>
+            <p>Precision counsel.<br />Decisive injury advocacy across Nigeria.</p>
           </div>
 
           <div className="footer__column">
             <h2>Explore</h2>
-            <a href="#about" onClick={(e) => navigateTo('about', e)}>The Attorney</a>
-            <a href="#services" onClick={(e) => navigateTo('services', e)}>How I Help</a>
-            <a href="#process" onClick={(e) => scrollTo(e, 'process')}>Your Case</a>
+            <a href="#about" onClick={(e) => navigateTo('about', e)}>Our Counsel</a>
+            <a href="#services" onClick={(e) => navigateTo('services', e)}>Practice Areas</a>
+            <a href="#results" onClick={(e) => navigateTo('results', e)}>Track Record</a>
             <a href="#faq" onClick={(e) => navigateTo('faq', e)}>FAQ</a>
           </div>
 
@@ -1036,8 +1034,8 @@ export default function PersonalInjury() {
               +234 808 709 8270
             </a>
             <a href="mailto:info@veltrixhub.ng">info@veltrixhub.ng</a>
-            <p>Suite 400, Metro Legal Plaza</p>
-            <a href="#consultation" onClick={(e) => navigateTo('consultation', e)}>Request a consultation ↗</a>
+            <p>Plot 12 Adeola Odeku Street, Victoria Island, Lagos</p>
+            <a href="#contact" onClick={(e) => navigateTo('contact', e)}>Schedule consultation ↗</a>
           <div className="footer-social-links" style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '1.25rem' }}>
             <a
               href="https://facebook.com"
