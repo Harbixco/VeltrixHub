@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Mail, Search } from "lucide-react";
 import { PEOPLE_DATA } from "../data/peopleData.js";
 import PersonModal from "../components/PersonModal.jsx";
+import { useFirmConfig } from "../config/firmConfig.js";
 
 function LinkedinIcon({ size = 16 }) {
   return (
@@ -15,6 +16,7 @@ function LinkedinIcon({ size = 16 }) {
 const CATEGORIES = ["All", "Partners", "Senior Associates", "Associates"];
 
 export default function OurPeople() {
+  const firm = useFirmConfig();
   const [activeCategory, setActiveCategory] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedPerson, setSelectedPerson] = useState(null);
@@ -212,7 +214,7 @@ export default function OurPeople() {
               Book a Consultation
             </Link>
             <a
-              href="tel:+2348012345678"
+              href={`tel:${firm.phoneRaw}`}
               className="inline-flex items-center justify-center gap-2 px-7 py-3 font-sans font-semibold text-[14px] tracking-[0.02em] rounded-[3px] bg-transparent border !text-white border-[#D9D6CE]/30 hover:border-[#B08D57] hover:text-[#B08D57] transition-all duration-200">
               Call Our Offices
             </a>

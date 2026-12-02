@@ -13,7 +13,7 @@ export default function InsightsSection() {
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-16">
         
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6 text-center md:text-left">
           <div>
             <span className="inline-flex items-center gap-2.5 font-mono text-[11.5px] uppercase tracking-[0.16em] text-[#B08D57]">
               Legal Commentary & News
@@ -21,13 +21,13 @@ export default function InsightsSection() {
             <h2 className="font-serif text-3xl sm:text-4xl font-bold text-[#0B1F33] mt-3 tracking-tight">
               Legal Insights
             </h2>
-            <p className="font-sans text-base text-[#52606D] mt-2 max-w-xl">
+            <p className="font-sans text-base text-[#52606D] mt-2 max-w-xl mx-auto md:mx-0">
               Practical perspectives on business contracts, dispute resolution, regulatory compliance, and statutory rights in Nigeria.
             </p>
           </div>
           <Link
             to="/law-firm/insights"
-            className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-sm rounded-[3px] border border-[#D9D6CE] text-[#0B1F33] hover:border-[#0B1F33] transition-all duration-200 self-start md:self-auto"
+            className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-sm rounded-[3px] border border-[#D9D6CE] text-[#0B1F33] hover:border-[#0B1F33] transition-all duration-200 self-center md:self-auto"
           >
             View All Insights
             <ArrowRight size={16} />

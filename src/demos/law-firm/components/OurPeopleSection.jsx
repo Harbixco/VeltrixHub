@@ -10,7 +10,7 @@ export default function OurPeopleSection({ onPersonClick }) {
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-16">
 
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-6 text-center md:text-left">
           <div>
             <span className="inline-flex items-center gap-2.5 font-mono text-[11.5px] uppercase tracking-[0.16em] text-[#B08D57]">
               Legal Practitioners
@@ -18,13 +18,13 @@ export default function OurPeopleSection({ onPersonClick }) {
             <h2 className="text-3xl sm:text-4xl lg:text-5xl font-serif font-bold text-[#0B1F33] tracking-tight mt-3">
               Meet Our Attorneys
             </h2>
-            <p className="mt-3 text-base sm:text-lg max-w-xl text-[#52606D] font-sans">
+            <p className="mt-3 text-base sm:text-lg max-w-xl mx-auto md:mx-0 text-[#52606D] font-sans">
               Experienced legal practitioners bringing technical rigor, academic excellence, and decisive advocacy to your matter.
             </p>
           </div>
           <Link
             to="/law-firm/attorneys"
-            className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-sm rounded-[3px] border border-[#D9D6CE] text-[#0B1F33] hover:border-[#0B1F33] transition-all duration-200 self-start md:self-auto"
+            className="inline-flex items-center gap-2 px-6 py-3 font-semibold text-sm rounded-[3px] border border-[#D9D6CE] text-[#0B1F33] hover:border-[#0B1F33] transition-all duration-200 self-center md:self-auto"
           >
             All Attorneys
             <ArrowRight size={16} />

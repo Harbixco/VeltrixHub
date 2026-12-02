@@ -55,11 +55,11 @@ export default function Footer() {
           </h4>
           <div className="flex flex-col gap-3">
             {[
-              { to: "/about", label: "About Us" },
-              { to: "/attorneys", label: "Attorneys" },
-              { to: "/practice-areas", label: "Practice Areas" },
-              { to: "/insights", label: "Insights" },
-              { to: "/contact", label: "Contact" },
+              { to: "/law-firm/about", label: "About Us" },
+              { to: "/law-firm/attorneys", label: "Attorneys" },
+              { to: "/law-firm/practice-areas", label: "Practice Areas" },
+              { to: "/law-firm/insights", label: "Insights" },
+              { to: "/law-firm/contact", label: "Contact" },
             ].map((l) => (
               <Link
                 key={l.to}
