@@ -1,4 +1,4 @@
-﻿import { Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { ArrowRight, User } from "lucide-react";
 import { PEOPLE_DATA as people } from "../data/peopleData";
 

@@ -1,4 +1,4 @@
-﻿import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { useFirmConfig } from "../config/firmConfig";
 import { Phone, Calendar, ShieldCheck, CheckCircle2 } from "lucide-react";

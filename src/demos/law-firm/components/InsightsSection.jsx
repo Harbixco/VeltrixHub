@@ -1,4 +1,4 @@
-﻿import { Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { FIRM_CONFIG } from "../config/firmConfig";
 import { ArrowRight, BookOpen } from "lucide-react";
 import slide8 from "../asset/slide8.jpg";

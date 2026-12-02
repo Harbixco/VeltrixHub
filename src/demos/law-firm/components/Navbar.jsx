@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { useFirmConfig } from "../config/firmConfig";
 import { getHeaderLogoStyle } from "../../../utils/demoPersonalization";

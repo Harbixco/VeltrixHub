@@ -1,4 +1,4 @@
-﻿import { Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useFirmConfig } from "../config/firmConfig";
 import { ArrowRight, Building2, Gavel, Home, HeartHandshake, Briefcase, ShieldAlert } from "lucide-react";
 

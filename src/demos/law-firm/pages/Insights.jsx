@@ -1,4 +1,4 @@
-﻿import { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useSearchParams, Link } from "react-router-dom";
 import { FIRM_CONFIG } from "../config/firmConfig";
 import { ArrowLeft, Clock, Calendar, Tag, Share2 } from "lucide-react";

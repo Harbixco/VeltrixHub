@@ -1,4 +1,4 @@
-﻿import { Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { useFirmConfig } from "../config/firmConfig";
 import { Sparkles } from "lucide-react";
 
