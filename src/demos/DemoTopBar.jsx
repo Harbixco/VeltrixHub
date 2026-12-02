@@ -1,16 +1,14 @@
 import React, { useEffect } from 'react';
-import { FiArrowLeft } from 'react-icons/fi';
 import { FaWhatsapp } from 'react-icons/fa';
+import { useDemoClient } from '../utils/demoPersonalization';
 
 /**
  * DemoTopBar - Veltrix Hub Edition
  * Pinned at the very top of each live demo template.
- * Provides a button returning to Veltrix Hub and a high-converting WhatsApp CTA.
+ * Shows live personalization status and a direct WhatsApp CTA without distracting outbound nav pills.
  */
 export default function DemoTopBar({ demoName = 'Client Template Demo' }) {
-  const handleBackToIndex = (e) => {
-    window.location.href = '/';
-  };
+  const client = useDemoClient();
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -85,9 +83,8 @@ export default function DemoTopBar({ demoName = 'Client Template Demo' }) {
     };
   }, []);
 
-  const searchParams = typeof window !== 'undefined' ? new URLSearchParams(window.location.search) : null;
-  const customBiz = searchParams ? (searchParams.get('biz') || '').trim() : '';
-  const customCity = searchParams ? (searchParams.get('city') || '').trim() : '';
+  const customBiz = client.isPersonalized ? client.businessName : '';
+  const customCity = client.isPersonalized ? client.city : '';
 
   useEffect(() => {
     if (customBiz && typeof document !== 'undefined') {
@@ -109,26 +106,6 @@ export default function DemoTopBar({ demoName = 'Client Template Demo' }) {
       aria-label="Demo template banner"
     >
       <div className="max-w-7xl mx-auto flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 shrink-0 min-w-0">
-          <a
-            href="/"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 hover:text-white font-semibold text-xs border border-slate-700 shadow-sm transition-all duration-200 active:scale-95 shrink-0"
-            aria-label="Back to Veltrix Hub Home"
-          >
-            <FiArrowLeft className="w-3.5 h-3.5" />
-            <span>Home</span>
-          </a>
-          {!customBiz && (
-            <a
-              href="/templates"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 hover:text-white font-semibold text-xs border border-blue-500/30 shadow-sm transition-all duration-200 active:scale-95 shrink-0"
-              aria-label="Browse All Industry Templates"
-            >
-              <span>All Templates (18)</span>
-            </a>
-          )}
-        </div>
-
         <div className="flex items-center gap-2 text-xs text-slate-300 min-w-0 truncate">
           <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
           {customBiz ? (
@@ -137,7 +114,7 @@ export default function DemoTopBar({ demoName = 'Client Template Demo' }) {
               {customCity ? <span className="hidden sm:inline text-cyan-300"> ({customCity})</span> : null}
             </span>
           ) : (
-            <span className="hidden md:inline">
+            <span className="truncate">
               Live Demo: <strong className="text-white font-semibold">{demoName}</strong>
             </span>
           )}
