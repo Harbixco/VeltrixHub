@@ -47,9 +47,12 @@ export function getDemoClientConfig(pathname = "", search = "") {
   let email = (params.get("email") || "").trim();
 
   const lowPath = String(pathname || "").toLowerCase();
-  const isTechSubRoute =
+  const isPersistentDemoRoute =
     lowPath.startsWith("/tech-gadgets/") ||
-    lowPath.startsWith("/demos/tech-gadgets/");
+    lowPath.startsWith("/demos/tech-gadgets/") ||
+    lowPath === "/law-firm" ||
+    lowPath.startsWith("/law-firm/") ||
+    lowPath.startsWith("/demos/law-firm/");
 
   if (typeof window !== "undefined" && window.sessionStorage) {
     try {
@@ -58,15 +61,15 @@ export function getDemoClientConfig(pathname = "", search = "") {
           SESSION_KEY,
           JSON.stringify({ biz, city, phone, email, pathPrefix: lowPath.split("/")[1] || "" })
         );
-      } else if (isTechSubRoute) {
+      } else if (isPersistentDemoRoute) {
         const cached = JSON.parse(window.sessionStorage.getItem(SESSION_KEY) || "null");
-        if (cached && cached.biz) {
+        if (cached && cached.biz && (!cached.pathPrefix || lowPath.includes(cached.pathPrefix))) {
           biz = cached.biz;
           city = cached.city || "";
           phone = cached.phone || "";
           email = cached.email || "";
         }
-      } else if (!lowPath.includes("tech-gadgets")) {
+      } else if (!lowPath.includes("tech-gadgets") && !lowPath.includes("law-firm")) {
         window.sessionStorage.removeItem(SESSION_KEY);
       }
     } catch {
@@ -169,7 +172,7 @@ export function personalizeClientText(rawText, client, options = {}) {
   const { businessName, city, displayEmail, displayPhone, domain } = client;
   const inHeaderNav = Boolean(options.inHeaderNav);
 
-  text = text.replace(/info@veltrixhub\.ng(?:\s+Hubhq\.com)?/gi, displayEmail);
+  text = text.replace(/(?:info@veltrixhub\.ng(?:\s+Hubhq\.com)?|officialveltrixhub@gmail\.com)/gi, displayEmail);
   text = text.replace(
     /Concept website only\s*[—–-]\s*Veltrix Hub is not an operating[^.]*\./gi,
     `Official digital preview tailored for ${businessName}${city ? ` (${city})` : ""}.`
@@ -192,6 +195,7 @@ export function personalizeClientText(rawText, client, options = {}) {
   );
   text = text.replace(/Veltrix Hub creates professional websites[^.]*\./gi, `${businessName} delivers reliable service across ${city || "Nigeria"}.`);
 
+  text = text.replace(/Sterling Chambers/gi, businessName);
   text = text.replace(/ProFlow Plumbing Services|ProFlow Plumbing|ProFlow/gi, businessName);
   text = text.replace(/Atelier Veltrix/gi, businessName);
   text = text.replace(/AuraScents Parfumerie|AuraScents/gi, businessName);
@@ -211,7 +215,7 @@ export function personalizeClientText(rawText, client, options = {}) {
 
   if (city) {
     text = text.replace(
-      /Metro Area & Surrounding Communities|Metro Area & Surrounding Cities|Greater Metro Area|Downtown Metropolitan District|Metro District, Suite 100|Plot 12 Victoria Island|Plot 14 Admirality Way, Lekki Phase 1|Computer Village, 12 Otigba St, Ikeja, Lagos|Plot 12 Adeola Odeku Street, Victoria Island, Lagos|Victoria Island Legal Chambers|Victoria Island, Lagos & Maitama, FCT Abuja/gi,
+      /Metro Area & Surrounding Communities|Metro Area & Surrounding Cities|Greater Metro Area|Downtown Metropolitan District|Metro District, Suite 100|Plot 12 Victoria Island|Plot 14 Admirality Way, Lekki Phase 1|Computer Village, 12 Otigba St, Ikeja, Lagos|Plot 12 Adeola Odeku Street, Victoria Island, Lagos|12 Adeola Odeku Street, Victoria Island, Lagos, Nigeria|Victoria Island Legal Chambers|Victoria Island, Lagos & Maitama, FCT Abuja/gi,
       `${city} & Surrounding Areas`
     );
   }

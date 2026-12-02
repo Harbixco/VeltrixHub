@@ -1,0 +1,68 @@
+/* Scoped theme & typography tokens for /law-firm (Sterling Chambers Legal Practice) */
+.law-firm-demo {
+  --color-navy: #0B1F33;
+  --color-charcoal: #1F2933;
+  --color-ivory: #F8F7F3;
+  --color-white: #FFFFFF;
+  --color-gold: #B08D57;
+  --color-slate: #52606D;
+  --color-gray: #D9D6CE;
+
+  --ink: #0B1F33;
+  --ink-2: #1F2933;
+  --ink-3: #162B40;
+  --gold: #B08D57;
+  --gold-light: #C49E63;
+  --paper: #F8F7F3;
+  --paper-dim: #F0EEE9;
+  --white: #FFFFFF;
+  --charcoal: #1F2933;
+  --slate: #52606D;
+  --muted: #6B7A88;
+  --line: #D9D6CE;
+  --line-dark: rgba(176, 141, 87, 0.25);
+
+  background: #F8F7F3;
+  color: #52606D;
+  font-family: "Public Sans", system-ui, sans-serif;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+.law-firm-demo .font-serif {
+  font-family: "Fraunces", Georgia, serif;
+}
+
+.law-firm-demo .font-sans {
+  font-family: "Public Sans", system-ui, sans-serif;
+}
+
+.law-firm-demo .font-mono {
+  font-family: "IBM Plex Mono", monospace;
+}
+
+.law-firm-demo button {
+  cursor: pointer;
+}
+
+@media (max-width: 767px) {
+  .law-firm-demo section h1,
+  .law-firm-demo section h2,
+  .law-firm-demo section .eyebrow,
+  .law-firm-demo footer,
+  .law-firm-demo footer p,
+  .law-firm-demo footer h4 {
+    text-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .law-firm-demo *,
+  .law-firm-demo *::before,
+  .law-firm-demo *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

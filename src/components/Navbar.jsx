@@ -39,7 +39,7 @@ const industryDemos = [
   { label: "Commercial Cleaning", path: "/cleaning", icon: Sparkles, tag: "Corporate" },
   { label: "Auto Diagnostics", path: "/auto-repair", icon: Wrench, tag: "Emergency" },
   { label: "Dental Care Clinics", path: "/dental-care", icon: Stethoscope, tag: "Elective" },
-  { label: "Commercial Law Practice", path: "/personal-injury", icon: Scale, tag: "Retainers" },
+  { label: "Commercial Law Practice", path: "/law-firm", icon: Scale, tag: "Retainers" },
   { label: "Solar & Electrical", path: "/electrical", icon: SunMedium, tag: "Power" },
   { label: "Pest Control & Fumigation", path: "/pest-control", icon: ShieldAlert, tag: "Quarterly" },
   { label: "Luxury Fashion Atelier", path: "/fashion", icon: Shirt, tag: "Bespoke" },

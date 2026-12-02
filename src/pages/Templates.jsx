@@ -18,7 +18,7 @@ import landscapingImg from "../demos/assets/Landscaping.JPG";
 import locksmithImg from "../demos/assets/Locksmith.JPG";
 import paintingImg from "../demos/assets/painting.JPG";
 import perfumesImg from "../demos/assets/perfumes.JPG";
-import personalInjuryImg from "../demos/assets/personal-injury.JPG";
+import lawFirmImg from "../demos/law-firm/asset/slide8.jpg";
 import pestControlImg from "../demos/assets/pest-control.JPG";
 import plumbingServicesImg from "../demos/assets/plumbing-services.JPG";
 import pressureDemoImg from "../demos/assets/pressure-demo.JPG";
@@ -88,8 +88,8 @@ const templates = [
       "Engineered a prestigious corporate legal platform highlighting practice area overviews, partner backgrounds, and consultation forms.",
     outcome:
       "Enhances firm prestige and streamlines corporate client inquiries for commercial dispute representation.",
-    image: personalInjuryImg,
-    link: "/personal-injury",
+    image: lawFirmImg,
+    link: "/law-firm",
   },
   {
     title: "Painting & Decorating",

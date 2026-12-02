@@ -126,7 +126,7 @@ const INITIAL_LEADS = [
     email: "nnamdi@heritagelegal.ng",
     niche: "personal-injury",
     city: "Lagos",
-    demo_url: "https://veltrixhub.ng/personal-injury",
+    demo_url: "https://veltrixhub.ng/law-firm",
     status: "pending",
     sent_at: "",
     sent_by: ""

@@ -38,7 +38,13 @@ import PlumbingServices from "./demos/plumbing-services/PlumbingServices";
 import AutoRepair from "./demos/auto-repair/AutoRepair";
 import Contractor from "./demos/contractor/Contractor";
 import DentalCare from "./demos/dental-care/DentalCare";
-import PersonalInjury from "./demos/personal-injury/PersonalInjury";
+import LawFirmShell from "./demos/law-firm/LawFirmShell";
+import LawFirmHome from "./demos/law-firm/pages/Home";
+import LawFirmPracticeAreas from "./demos/law-firm/pages/PracticeAreas";
+import LawFirmOurPeople from "./demos/law-firm/pages/OurPeople";
+import LawFirmAbout from "./demos/law-firm/pages/About";
+import LawFirmInsights from "./demos/law-firm/pages/Insights";
+import LawFirmContact from "./demos/law-firm/pages/Contact";
 import TowingCompany from "./demos/towing-company/TowingCompany";
 import TreeRemoval from "./demos/tree-removal/TreeRemoval";
 import Cleaning from "./demos/cleaning/Cleaning";
@@ -70,6 +76,12 @@ function ScrollToTopAndSection() {
   }, [pathname, hash]);
 
   return null;
+}
+
+// ─── QUERY-PRESERVING REDIRECT FOR LEGACY & DEMO ALIAS ROUTES ────────
+function RedirectPreserveSearch({ to }) {
+  const { search, hash } = useLocation();
+  return <Navigate to={`${to}${search || ""}${hash || ""}`} replace />;
 }
 
 // ─── ANIMATED ROUTES ─────────────────────────────────────────────────
@@ -137,7 +149,17 @@ function AnimatedRoutes() {
       <Route path="/general-contractor" element={<Navigate to="/contractor" replace />} />
       <Route path="/dental-care" element={<DentalCare />} />
       <Route path="/dental" element={<Navigate to="/dental-care" replace />} />
-      <Route path="/personal-injury" element={<PersonalInjury />} />
+      <Route path="/law-firm" element={<LawFirmShell />}>
+        <Route index element={<LawFirmHome />} />
+        <Route path="practice-areas" element={<LawFirmPracticeAreas />} />
+        <Route path="attorneys" element={<LawFirmOurPeople />} />
+        <Route path="our-people" element={<LawFirmOurPeople />} />
+        <Route path="about" element={<LawFirmAbout />} />
+        <Route path="insights" element={<LawFirmInsights />} />
+        <Route path="contact" element={<LawFirmContact />} />
+      </Route>
+      <Route path="/personal-injury" element={<RedirectPreserveSearch to="/law-firm" />} />
+      <Route path="/personal-injury/*" element={<RedirectPreserveSearch to="/law-firm" />} />
       <Route path="/towing-company" element={<TowingCompany />} />
       <Route path="/towing" element={<Navigate to="/towing-company" replace />} />
       <Route path="/tree-removal" element={<TreeRemoval />} />
@@ -165,7 +187,10 @@ function AnimatedRoutes() {
       <Route path="/demos/auto-repair" element={<Navigate to="/auto-repair" replace />} />
       <Route path="/demos/contractor" element={<Navigate to="/contractor" replace />} />
       <Route path="/demos/dental-care" element={<Navigate to="/dental-care" replace />} />
-      <Route path="/demos/personal-injury" element={<Navigate to="/personal-injury" replace />} />
+      <Route path="/demos/personal-injury" element={<RedirectPreserveSearch to="/law-firm" />} />
+      <Route path="/demos/personal-injury/*" element={<RedirectPreserveSearch to="/law-firm" />} />
+      <Route path="/demos/law-firm" element={<RedirectPreserveSearch to="/law-firm" />} />
+      <Route path="/demos/law-firm/*" element={<RedirectPreserveSearch to="/law-firm" />} />
       <Route path="/demos/towing-company" element={<Navigate to="/towing-company" replace />} />
       <Route path="/demos/tree-removal" element={<Navigate to="/tree-removal" replace />} />
       <Route path="/demos/electrical" element={<Navigate to="/electrical" replace />} />
@@ -200,6 +225,7 @@ const DEMO_DIRECT_PATHS = [
   "/general-contractor",
   "/dental-care",
   "/dental",
+  "/law-firm",
   "/personal-injury",
   "/towing-company",
   "/towing",

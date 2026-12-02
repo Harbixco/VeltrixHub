@@ -282,7 +282,7 @@ export const EXTRACTION_NICHES = {
   "personal-injury": {
     label: "Commercial Law Firms",
     keywords: ["law firm", "legal practitioners", "barristers solicitors"],
-    demo_url: "https://veltrixhub.ng/personal-injury",
+    demo_url: "https://veltrixhub.ng/law-firm",
   },
   electrical: {
     label: "Solar & Inverter Engineering",
@@ -632,13 +632,17 @@ export function classifyLeadPitchTrack(rawLead) {
 /** Builds a personalized live demo URL carrying the prospect's business name, city, phone, and email. */
 export function getPersonalizedDemoUrl(rawLead = {}) {
   const lead = rawLead && rawLead.business_name ? rawLead : normalizeLead(rawLead);
-  const baseUrl =
+  const rawBaseUrl =
     lead.demo_url && (lead.demo_url.startsWith("http://") || lead.demo_url.startsWith("https://"))
       ? lead.demo_url.trim()
       : `https://veltrixhub.ng/${(lead.niche || "painting").toLowerCase().trim()}`;
+  const baseUrl = rawBaseUrl.replace(/\/personal-injury(?=\/?(?:\?|#|$))/i, "/law-firm");
 
   try {
     const u = new URL(baseUrl);
+    if (/\/personal-injury\/?$/i.test(u.pathname)) {
+      u.pathname = u.pathname.replace(/\/personal-injury\/?$/i, "/law-firm");
+    }
     if (lead.business_name && lead.business_name !== "Your Business") {
       u.searchParams.set("biz", lead.business_name);
     }
