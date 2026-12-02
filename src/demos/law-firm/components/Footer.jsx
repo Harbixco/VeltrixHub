@@ -121,25 +121,25 @@ export default function Footer() {
         </div>
       </div>
 
-      {/* Demo Customization Banner */}
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-16 py-5 border-b border-[#1F2933] bg-[#162B40]/60">
-        <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#F8F7F3]/80">
-          <div className="flex items-center gap-2 text-center sm:text-left">
-            <Sparkles size={16} className="text-[#B08D57] shrink-0" />
-            <span>
-              <strong>Website Template Notice:</strong> You are viewing a live demonstration for {firm.name}. This complete law firm platform can be fully customized and launched for your practice.
-            </span>
-          </div>
-          {onOpenDemo && (
-            <button
-              onClick={onOpenDemo}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[3px] bg-[#B08D57] text-[#0B1F33] font-semibold text-xs hover:bg-[#C49E63] transition-colors shrink-0 cursor-pointer"
+      {/* Demo Customization Banner (hidden on personalized client previews) */}
+      {!firm.isPersonalized && (
+        <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-16 py-5 border-b border-[#1F2933] bg-[#162B40]/60">
+          <div className="flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-[#F8F7F3]/80">
+            <div className="flex items-center gap-2 text-center sm:text-left">
+              <Sparkles size={16} className="text-[#B08D57] shrink-0" />
+              <span>
+                <strong>Website Template Notice:</strong> You are viewing a live demonstration for {firm.name}. This complete law firm platform can be fully customized and launched for your practice.
+              </span>
+            </div>
+            <Link
+              to="/contact"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[3px] bg-[#B08D57] text-[#0B1F33] font-semibold text-xs hover:bg-[#C49E63] transition-colors shrink-0 no-underline"
             >
               Get This Website For Your Firm
-            </button>
-          )}
+            </Link>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* Legal Disclaimer Box */}
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 lg:px-16 py-6 border-b border-[#1F2933]">
