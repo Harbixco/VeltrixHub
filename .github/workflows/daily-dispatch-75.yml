@@ -26,66 +26,73 @@ jobs:
             return await res.json();
           }
 
-          const initStatus = await getStatus();
-          let sentToday = Number(initStatus?.progress?.sentToday || 0);
-          let pending = Number(initStatus?.progress?.pending || 0);
-          console.log(`Start of 2 PM WAT run -> sentToday: ${sentToday}/${DAILY_CAP}, pending: ${pending}`);
+          async function main() {
+            const initStatus = await getStatus();
+            let sentToday = Number(initStatus?.progress?.sentToday || 0);
+            let pending = Number(initStatus?.progress?.pending || 0);
+            console.log(`Start of 2 PM WAT run -> sentToday: ${sentToday}/${DAILY_CAP}, pending: ${pending}`);
 
-          for (let i = 1; i <= MAX_BATCHES; i++) {
-            if (sentToday >= DAILY_CAP) {
-              console.log(`Daily ceiling reached (${sentToday}/${DAILY_CAP}). Stopping.`);
-              break;
-            }
-            if (pending <= 0) {
-              console.log("No pending email leads left in queue. Stopping.");
-              break;
-            }
-
-            const remainingQuota = DAILY_CAP - sentToday;
-            const batchSize = Math.min(5, remainingQuota);
-            console.log(`[Batch ${i}/${MAX_BATCHES}] Dispatching ${batchSize} emails (sentToday: ${sentToday}/${DAILY_CAP})...`);
-
-            try {
-              const res = await fetch(`${BASE}?mode=send&batchSize=${batchSize}`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ mode: "send", batchSize }),
-              });
-              if (!res.ok) {
-                console.warn(`Batch ${i} HTTP ${res.status} — refreshing status...`);
-                const synced = await getStatus();
-                if (synced?.progress) {
-                  sentToday = Number(synced.progress.sentToday ?? sentToday);
-                  pending = Number(synced.progress.pending ?? pending);
-                }
-              } else {
-                const data = await res.json();
-                sentToday = Number(data.progress?.sentToday ?? sentToday);
-                pending = Number(data.progress?.pending ?? pending);
-                const sentNow = Array.isArray(data.dispatched)
-                  ? data.dispatched.filter((d) => d.status === "sent").length
-                  : 0;
-                console.log(`Batch ${i}: sent=${sentNow}, totalToday=${sentToday}/${DAILY_CAP}, pending=${pending}`);
-
-                if (data.isDailyLimitReached || data.isCompleted) {
-                  console.log(`Engine signaled completion: ${data.message || "done"}`);
-                  break;
-                }
+            for (let i = 1; i <= MAX_BATCHES; i++) {
+              if (sentToday >= DAILY_CAP) {
+                console.log(`Daily ceiling reached (${sentToday}/${DAILY_CAP}). Stopping.`);
+                break;
               }
-            } catch (err) {
-              console.warn(`Batch ${i} dispatch error: ${err.message}`);
+              if (pending <= 0) {
+                console.log("No pending email leads left in queue. Stopping.");
+                break;
+              }
+
+              const remainingQuota = DAILY_CAP - sentToday;
+              const batchSize = Math.min(5, remainingQuota);
+              console.log(`[Batch ${i}/${MAX_BATCHES}] Dispatching ${batchSize} emails (sentToday: ${sentToday}/${DAILY_CAP})...`);
+
+              try {
+                const res = await fetch(`${BASE}?mode=send&batchSize=${batchSize}`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ mode: "send", batchSize }),
+                });
+                if (!res.ok) {
+                  console.warn(`Batch ${i} HTTP ${res.status} — refreshing status...`);
+                  const synced = await getStatus();
+                  if (synced?.progress) {
+                    sentToday = Number(synced.progress.sentToday ?? sentToday);
+                    pending = Number(synced.progress.pending ?? pending);
+                  }
+                } else {
+                  const data = await res.json();
+                  sentToday = Number(data.progress?.sentToday ?? sentToday);
+                  pending = Number(data.progress?.pending ?? pending);
+                  const sentNow = Array.isArray(data.dispatched)
+                    ? data.dispatched.filter((d) => d.status === "sent").length
+                    : 0;
+                  console.log(`Batch ${i}: sent=${sentNow}, totalToday=${sentToday}/${DAILY_CAP}, pending=${pending}`);
+
+                  if (data.isDailyLimitReached || data.isCompleted) {
+                    console.log(`Engine signaled completion: ${data.message || "done"}`);
+                    break;
+                  }
+                }
+              } catch (err) {
+                console.warn(`Batch ${i} dispatch error: ${err.message}`);
+              }
+
+              if (sentToday < DAILY_CAP && pending > 0 && i < MAX_BATCHES) {
+                await sleep(5000);
+              }
             }
 
-            if (sentToday < DAILY_CAP && pending > 0 && i < MAX_BATCHES) {
-              await sleep(5000);
+            console.log(`2 PM Dispatch completed. Final sentToday: ${sentToday}/${DAILY_CAP}, remaining pending: ${pending}`);
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              fs.appendFileSync(
+                process.env.GITHUB_STEP_SUMMARY,
+                `### 2 PM WAT Email Dispatch Summary\n- Emails sent today: **${sentToday} / ${DAILY_CAP}**\n- Remaining pending: **${pending}**\n`
+              );
             }
           }
 
-          console.log(`2 PM Dispatch completed. Final sentToday: ${sentToday}/${DAILY_CAP}, remaining pending: ${pending}`);
-          if (process.env.GITHUB_STEP_SUMMARY) {
-            fs.appendFileSync(
-              process.env.GITHUB_STEP_SUMMARY,
-              `### 2 PM WAT Email Dispatch Summary\n- Emails sent today: **${sentToday} / ${DAILY_CAP}**\n- Remaining pending: **${pending}**\n`
-            );
-          }
+          main().catch((err) => {
+            console.error(err);
+            process.exit(1);
+          });
           EOF

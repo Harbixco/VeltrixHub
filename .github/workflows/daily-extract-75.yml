@@ -17,7 +17,7 @@ jobs:
           const fs = require("fs");
           const BASE = "https://www.veltrixhub.ng/api/extract";
           const TARGET_PENDING = 75;
-          const MAX_CALLS = 80;
+          const MAX_CALLS = 150;
           const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
           async function getPendingCount(fallback = null) {
@@ -31,57 +31,64 @@ jobs:
             }
           }
 
-          let pendingCount = (await getPendingCount(0)) ?? 0;
-          const initialPending = pendingCount;
-          console.log(`Initial pending email leads: ${pendingCount}`);
-          let totalAddedThisRun = 0;
+          async function main() {
+            let pendingCount = (await getPendingCount(0)) ?? 0;
+            const initialPending = pendingCount;
+            console.log(`Initial pending email leads: ${pendingCount}`);
+            let totalAddedThisRun = 0;
 
-          for (let i = 1; i <= MAX_CALLS; i++) {
-            if (pendingCount >= TARGET_PENDING) {
-              console.log(`Target reached: ${pendingCount} pending email leads ready for 2 PM WAT dispatch.`);
-              break;
-            }
-            const needed = Math.min(10, TARGET_PENDING - pendingCount);
-            console.log(`[Batch ${i}/${MAX_CALLS}] Extracting up to ${needed} verified email leads...`);
-            try {
-              const res = await fetch(`${BASE}?mode=daily&count=${Math.max(needed, 5)}`, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ mode: "daily", count: Math.max(needed, 5) }),
-              });
-              if (!res.ok) {
-                console.warn(`Batch ${i} HTTP ${res.status} — syncing DB count...`);
-              } else {
-                const data = await res.json();
-                const added = Number(data.added_count || 0);
-                totalAddedThisRun += added;
-                pendingCount += added;
-                console.log(`Batch ${i}: +${added} email leads | State: ${data.currentState} | Est. pending: ${pendingCount}`);
-                if (Array.isArray(data.stateTransitions) && data.stateTransitions.length > 0) {
-                  console.log(`State rotation: ${data.stateTransitions.join(", ")}`);
-                }
+            for (let i = 1; i <= MAX_CALLS; i++) {
+              if (pendingCount >= TARGET_PENDING) {
+                console.log(`Target reached: ${pendingCount} pending email leads ready for 2 PM WAT dispatch.`);
+                break;
               }
-            } catch (err) {
-              console.warn(`Batch ${i} error: ${err.message}`);
+              const needed = Math.min(10, TARGET_PENDING - pendingCount);
+              console.log(`[Batch ${i}/${MAX_CALLS}] Extracting up to ${needed} verified email leads...`);
+              try {
+                const res = await fetch(`${BASE}?mode=daily&count=${Math.max(needed, 5)}`, {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ mode: "daily", count: Math.max(needed, 5) }),
+                });
+                if (!res.ok) {
+                  console.warn(`Batch ${i} HTTP ${res.status} — syncing DB count...`);
+                } else {
+                  const data = await res.json();
+                  const added = Number(data.added_count || 0);
+                  totalAddedThisRun += added;
+                  pendingCount += added;
+                  console.log(`Batch ${i}: +${added} email leads | State: ${data.currentState} | Est. pending: ${pendingCount}`);
+                  if (Array.isArray(data.stateTransitions) && data.stateTransitions.length > 0) {
+                    console.log(`State rotation: ${data.stateTransitions.join(", ")}`);
+                  }
+                }
+              } catch (err) {
+                console.warn(`Batch ${i} error: ${err.message}`);
+              }
+
+              if (i % 2 === 0 || pendingCount >= TARGET_PENDING) {
+                const synced = await getPendingCount(pendingCount);
+                if (typeof synced === "number") pendingCount = synced;
+                console.log(`Synced DB pending count: ${pendingCount}`);
+              }
+
+              if (pendingCount < TARGET_PENDING && i < MAX_CALLS) {
+                await sleep(1800);
+              }
             }
 
-            if (i % 2 === 0 || pendingCount >= TARGET_PENDING) {
-              const synced = await getPendingCount(pendingCount);
-              if (typeof synced === "number") pendingCount = synced;
-              console.log(`Synced DB pending count: ${pendingCount}`);
-            }
-
-            if (pendingCount < TARGET_PENDING && i < MAX_CALLS) {
-              await sleep(2500);
+            const finalPending = (await getPendingCount(pendingCount)) ?? pendingCount;
+            console.log(`Done. Initial: ${initialPending} | Added: ${totalAddedThisRun} | Final pending ready for 2 PM WAT: ${finalPending}`);
+            if (process.env.GITHUB_STEP_SUMMARY) {
+              fs.appendFileSync(
+                process.env.GITHUB_STEP_SUMMARY,
+                `### 7 AM WAT Lead Extraction Summary\n- Initial pending: **${initialPending}**\n- Final pending ready for 2 PM WAT: **${finalPending}**\n`
+              );
             }
           }
 
-          const finalPending = (await getPendingCount(pendingCount)) ?? pendingCount;
-          console.log(`Done. Initial: ${initialPending} | Added: ${totalAddedThisRun} | Final pending ready for 2 PM WAT: ${finalPending}`);
-          if (process.env.GITHUB_STEP_SUMMARY) {
-            fs.appendFileSync(
-              process.env.GITHUB_STEP_SUMMARY,
-              `### 7 AM WAT Lead Extraction Summary\n- Initial pending: **${initialPending}**\n- Final pending ready for 2 PM WAT: **${finalPending}**\n`
-            );
-          }
+          main().catch((err) => {
+            console.error(err);
+            process.exit(1);
+          });
           EOF
