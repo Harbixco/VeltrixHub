@@ -1,7 +1,9 @@
-import { useMemo } from "react";
+import { useMemo, useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 
 const SESSION_KEY = "veltrix_demo_client_v1";
+const CLIENT_UPDATED_EVENT = "veltrix-demo-client-updated";
+const trackedVisitKeys = new Set();
 
 function toWaDigits(phone) {
   let digits = String(phone || "").replace(/[^\d]/g, "");
@@ -36,11 +38,12 @@ function buildBusinessSlug(businessName) {
 }
 
 /**
- * Resolves the active personalized client profile from URL parameters (?biz=&city=&phone=&email=)
- * with sessionStorage fallback for multi-route e-commerce sub-pages (e.g. /tech-gadgets/products).
+ * Resolves the active personalized client profile from URL parameters (?ref=<id> or ?biz=&city=&phone=&email=)
+ * with sessionStorage fallback for multi-route sub-pages and short-ref hydration.
  */
 export function getDemoClientConfig(pathname = "", search = "") {
   const params = new URLSearchParams(search || "");
+  const ref = (params.get("ref") || "").trim();
   let biz = (params.get("biz") || "").trim();
   let city = (params.get("city") || "").trim();
   let phone = (params.get("phone") || "").trim();
@@ -59,11 +62,15 @@ export function getDemoClientConfig(pathname = "", search = "") {
       if (biz) {
         window.sessionStorage.setItem(
           SESSION_KEY,
-          JSON.stringify({ biz, city, phone, email, pathPrefix: lowPath.split("/")[1] || "" })
+          JSON.stringify({ ref, biz, city, phone, email, pathPrefix: lowPath.split("/")[1] || "" })
         );
-      } else if (isPersistentDemoRoute) {
+      } else if (ref || isPersistentDemoRoute) {
         const cached = JSON.parse(window.sessionStorage.getItem(SESSION_KEY) || "null");
-        if (cached && cached.biz && (!cached.pathPrefix || lowPath.includes(cached.pathPrefix))) {
+        if (
+          cached &&
+          cached.biz &&
+          ((ref && cached.ref === ref) || (!ref && (!cached.pathPrefix || lowPath.includes(cached.pathPrefix))))
+        ) {
           biz = cached.biz;
           city = cached.city || "";
           phone = cached.phone || "";
@@ -80,6 +87,7 @@ export function getDemoClientConfig(pathname = "", search = "") {
   if (!biz) {
     return {
       isPersonalized: false,
+      ref,
       businessName: "",
       city: "",
       waDigits: "",
@@ -99,6 +107,7 @@ export function getDemoClientConfig(pathname = "", search = "") {
 
   return {
     isPersonalized: true,
+    ref,
     businessName: biz,
     city,
     waDigits,
@@ -109,12 +118,72 @@ export function getDemoClientConfig(pathname = "", search = "") {
   };
 }
 
-/** React hook returning the active personalized client profile for the current demo route. */
+/** React hook returning the active personalized client profile, hydrating short ?ref= links and tracking visits. */
 export function useDemoClient() {
   const location = useLocation();
+  const [hydrationVersion, setHydrationVersion] = useState(0);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onUpdated = () => setHydrationVersion((v) => v + 1);
+    window.addEventListener(CLIENT_UPDATED_EVENT, onUpdated);
+    return () => window.removeEventListener(CLIENT_UPDATED_EVENT, onUpdated);
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const params = new URLSearchParams(location.search || "");
+    const ref = (params.get("ref") || "").trim();
+    const biz = (params.get("biz") || "").trim();
+    const phone = (params.get("phone") || "").trim();
+    const email = (params.get("email") || "").trim();
+    const preview = (params.get("preview") || "").trim();
+    const src = (params.get("src") || "").trim();
+
+    if (!ref && !biz) return;
+    const visitKey = `${ref}|${biz}|${phone}|${email}|${preview}|${src}`;
+    if (trackedVisitKeys.has(visitKey)) return;
+    trackedVisitKeys.add(visitKey);
+
+    const apiParams = new URLSearchParams({ action: "preview" });
+    if (ref) apiParams.set("ref", ref);
+    if (biz) apiParams.set("biz", biz);
+    if (phone) apiParams.set("phone", phone);
+    if (email) apiParams.set("email", email);
+    if (preview) apiParams.set("preview", preview);
+    if (src) apiParams.set("src", src);
+    else apiParams.set("ch", "wa");
+
+    fetch(`/api/track?${apiParams.toString()}`, { keepalive: true })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!data?.success || !data?.biz) return;
+        const pathPrefix = String(location.pathname || "").toLowerCase().split("/")[1] || "";
+        try {
+          window.sessionStorage.setItem(
+            SESSION_KEY,
+            JSON.stringify({
+              ref,
+              biz: data.biz,
+              city: data.city || "",
+              phone: data.phone || "",
+              email: data.email || "",
+              pathPrefix,
+            })
+          );
+        } catch {
+          // Ignore storage error
+        }
+        window.dispatchEvent(new CustomEvent(CLIENT_UPDATED_EVENT));
+      })
+      .catch(() => {
+        // Silent hydration fallback
+      });
+  }, [location.pathname, location.search]);
+
   return useMemo(
     () => getDemoClientConfig(location.pathname, location.search),
-    [location.pathname, location.search]
+    [location.pathname, location.search, hydrationVersion]
   );
 }
 

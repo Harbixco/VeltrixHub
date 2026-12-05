@@ -217,7 +217,7 @@ const SENDERS = [
   }
 ];
 
-export const getDemoUrl = (lead) => getPersonalizedDemoUrl(lead);
+export const getDemoUrl = (lead, options) => getPersonalizedDemoUrl(lead, options);
 
 export default function OutreachDashboard() {
   const { user, logout } = useAuth();
@@ -294,6 +294,7 @@ export default function OutreachDashboard() {
   const [showLogReplyModal, setShowLogReplyModal] = useState(false);
   const [newReplyNote, setNewReplyNote] = useState({
     email: "",
+    phone: "",
     business_name: "",
     message: "",
     channel: "Email",
@@ -365,13 +366,15 @@ export default function OutreachDashboard() {
 
   const handleMarkWhatsappStatus = async (lead, nextStatus) => {
     const mode =
-      nextStatus === "whatsapp_breakup_sent"
-        ? "mark_whatsapp_breakup_sent"
-        : nextStatus === "whatsapp_followup_sent"
-          ? "mark_whatsapp_followup_sent"
-          : nextStatus === "whatsapp_sent"
-            ? "mark_whatsapp_sent"
-            : "mark_whatsapp_ready";
+      nextStatus === "whatsapp_replied"
+        ? "mark_whatsapp_replied"
+        : nextStatus === "whatsapp_breakup_sent"
+          ? "mark_whatsapp_breakup_sent"
+          : nextStatus === "whatsapp_followup_sent"
+            ? "mark_whatsapp_followup_sent"
+            : nextStatus === "whatsapp_sent"
+              ? "mark_whatsapp_sent"
+              : "mark_whatsapp_ready";
     const nowIso = new Date().toISOString();
     setWhatsappLeads((prev) =>
       prev.map((item) =>
@@ -382,6 +385,7 @@ export default function OutreachDashboard() {
               whatsapp_sent_at: nextStatus === "whatsapp_sent" ? nowIso : nextStatus === "whatsapp_ready" ? "" : item.whatsapp_sent_at,
               whatsapp_followup_sent_at: nextStatus === "whatsapp_followup_sent" ? nowIso : nextStatus === "whatsapp_ready" ? "" : item.whatsapp_followup_sent_at,
               whatsapp_breakup_sent_at: nextStatus === "whatsapp_breakup_sent" ? nowIso : nextStatus === "whatsapp_ready" ? "" : item.whatsapp_breakup_sent_at,
+              whatsapp_replied_at: nextStatus === "whatsapp_replied" ? nowIso : nextStatus === "whatsapp_ready" ? "" : item.whatsapp_replied_at,
               updatedAt: nowIso,
             }
           : item
@@ -395,6 +399,82 @@ export default function OutreachDashboard() {
       });
     } catch (err) {
       console.warn("Notice updating WhatsApp status:", err);
+    }
+  };
+
+  const handleSaveWhatsappNote = async (lead, nextNote) => {
+    const trimmed = String(nextNote ?? "").trim();
+    if (!lead?.whatsapp_digits || trimmed === (lead.wa_notes || "").trim()) return;
+    const nowIso = new Date().toISOString();
+    setWhatsappLeads((prev) =>
+      prev.map((item) =>
+        item.whatsapp_digits === lead.whatsapp_digits
+          ? { ...item, wa_notes: trimmed, updatedAt: nowIso }
+          : item
+      )
+    );
+    try {
+      await fetch(getApiUrl("/api/dispatch"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          mode: "update_whatsapp_note",
+          whatsapp_digits: lead.whatsapp_digits,
+          wa_notes: trimmed,
+        }),
+      });
+    } catch (err) {
+      console.warn("Notice saving WhatsApp note:", err);
+    }
+  };
+
+  const handleMarkEmailCrossTouch = async (lead) => {
+    const cleaned = cleanEmail(lead?.email);
+    if (!cleaned) return;
+    const nowIso = new Date().toISOString();
+    setLeads((prev) =>
+      prev.map((item) =>
+        cleanEmail(item.email) === cleaned
+          ? { ...item, wa_cross_touched_at: nowIso, updatedAt: nowIso }
+          : item
+      )
+    );
+    try {
+      await fetch(getApiUrl("/api/dispatch"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode: "mark_wa_cross_touch", email: cleaned }),
+      });
+    } catch (err) {
+      console.warn("Notice recording WhatsApp cross-touch:", err);
+    }
+  };
+
+  const handleMarkEmailReplied = async (lead) => {
+    const cleaned = cleanEmail(lead?.email);
+    if (!cleaned) return;
+    const nowIso = new Date().toISOString();
+    setLeads((prev) =>
+      prev.map((item) =>
+        cleanEmail(item.email) === cleaned
+          ? { ...item, status: "replied", replied_at: nowIso }
+          : item
+      )
+    );
+    try {
+      await fetch(getApiUrl("/api/responses"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: cleaned,
+          business_name: lead.business_name,
+          channel: "Email",
+          message: "Marked as replied from dashboard.",
+        }),
+      });
+      await fetchResponses();
+    } catch (err) {
+      console.warn("Notice marking email replied:", err);
     }
   };
 
@@ -540,7 +620,7 @@ export default function OutreachDashboard() {
 
   const handleLogResponse = async (e) => {
     e?.preventDefault();
-    if (!newReplyNote.email) return;
+    if (!newReplyNote.email && !newReplyNote.phone) return;
     try {
       const res = await fetch(getApiUrl("/api/responses"), {
         method: "POST",
@@ -549,9 +629,10 @@ export default function OutreachDashboard() {
       });
       if (res.ok) {
         setShowLogReplyModal(false);
-        setNewReplyNote({ email: "", business_name: "", message: "", channel: "Email" });
+        setNewReplyNote({ email: "", phone: "", business_name: "", message: "", channel: "Email" });
         await fetchResponses();
         await fetchLeads();
+        await fetchWhatsappLeads();
       }
     } catch (err) {
       console.warn("Notice recording reply:", err);
@@ -933,8 +1014,16 @@ export default function OutreachDashboard() {
   ).length;
   const waSentFollowedCount = waSentLeads.filter((l) => l.status === "whatsapp_followup_sent").length;
   const waSentBreakupCount = waSentLeads.filter((l) => l.status === "whatsapp_breakup_sent").length;
+  const waSentRepliedCount = waSentLeads.filter((l) => l.status === "whatsapp_replied").length;
+  const waDemoClickedCount = waSentLeads.filter(
+    (l) => Number(l.wa_click_count || 0) > 0 || Number(l.demo_view_count || 0) > 0
+  ).length;
 
   const filteredWhatsappFollowUpLeads = waSentLeads.filter((lead) => {
+    if (waFollowUpStageFilter === "clicked" && Number(lead.wa_click_count || 0) <= 0 && Number(lead.demo_view_count || 0) <= 0) {
+      return false;
+    }
+    if (waFollowUpStageFilter === "replied" && lead.status !== "whatsapp_replied") return false;
     if (waFollowUpStageFilter === "initial" && lead.status !== "whatsapp_sent") return false;
     if (
       waFollowUpStageFilter === "due" &&
@@ -1122,30 +1211,79 @@ export default function OutreachDashboard() {
     })
     .sort((a, b) => b.daysAgo - a.daysAgo);
 
-  // High-Intent Hot Leads (clicked demo or opened pitch 2+ times)
+  // High-Intent Hot Leads (Email demo clicks / 2+ opens + WhatsApp demo preview views)
   const hotLeads = (() => {
     const emailMap = new Map();
     for (const l of leads) {
       const cleaned = cleanEmail(l.email);
       if (cleaned) emailMap.set(cleaned, l);
     }
-    return trackingRecords
-      .filter((rec) => Number(rec.click_count || 0) > 0 || Number(rec.open_count || 0) >= 2)
-      .map((rec) => {
+    const waMap = new Map();
+    for (const w of whatsappLeads) {
+      if (w.whatsapp_digits) waMap.set(w.whatsapp_digits, w);
+    }
+
+    const merged = new Map();
+    for (const rec of trackingRecords) {
+      const clicks = Number(rec.click_count || 0);
+      const opens = Number(rec.open_count || 0);
+      if (clicks <= 0 && opens < 2) continue;
+
+      if (rec.channel === "whatsapp" || (!rec.email && rec.whatsapp_digits)) {
+        const waDigits = String(rec.whatsapp_digits || "").trim();
+        const waLead = waMap.get(waDigits) || {};
+        const key = `wa:${waDigits || rec.business_name}`;
+        merged.set(key, {
+          ...waLead,
+          hotKey: key,
+          channel: "whatsapp",
+          whatsapp_digits: waDigits || waLead.whatsapp_digits,
+          whatsapp_number: waLead.whatsapp_number || rec.whatsapp_number || "",
+          business_name: waLead.business_name || rec.business_name || "WhatsApp Prospect",
+          city: waLead.city || rec.city || "Nigeria",
+          niche: waLead.niche || rec.niche || "service",
+          open_count: 0,
+          click_count: Math.max(clicks, Number(waLead.wa_click_count || 0), Number(waLead.demo_view_count || 0)),
+          last_event_at: rec.last_activity_at || rec.last_clicked_at || "",
+        });
+      } else {
         const cleaned = cleanEmail(rec.email);
         const lead = emailMap.get(cleaned) || {};
-        return {
+        const key = `email:${cleaned || rec.business_name}`;
+        merged.set(key, {
           ...lead,
+          hotKey: key,
+          channel: "email",
           email: cleaned || rec.email,
           business_name: lead.business_name || rec.business_name || cleaned || "Prospect",
           city: lead.city || rec.city || "Nigeria",
           niche: lead.niche || rec.niche || "service",
-          open_count: Number(rec.open_count || 0),
-          click_count: Number(rec.click_count || 0),
-          last_event_at: rec.last_event_at || "",
-        };
-      })
-      .sort((a, b) => b.click_count - a.click_count || b.open_count - a.open_count);
+          open_count: opens,
+          click_count: Math.max(clicks, Number(lead.demo_view_count || 0)),
+          last_event_at: rec.last_activity_at || rec.last_clicked_at || "",
+        });
+      }
+    }
+
+    for (const w of whatsappLeads) {
+      const waClicks = Math.max(Number(w.wa_click_count || 0), Number(w.demo_view_count || 0));
+      if (waClicks <= 0) continue;
+      const key = `wa:${w.whatsapp_digits || w.id}`;
+      if (!merged.has(key)) {
+        merged.set(key, {
+          ...w,
+          hotKey: key,
+          channel: "whatsapp",
+          open_count: 0,
+          click_count: waClicks,
+          last_event_at: w.last_wa_clicked_at || w.demo_viewed_at || "",
+        });
+      }
+    }
+
+    return Array.from(merged.values()).sort(
+      (a, b) => b.click_count - a.click_count || b.open_count - a.open_count
+    );
   })();
 
   const industryBreakdown = (() => {
@@ -1186,9 +1324,11 @@ export default function OutreachDashboard() {
   };
 
   const renderWhatsappRow = (lead, index, { showSentDate = false, showPitchButton = true } = {}) => {
+    const isReplied = lead.status === "whatsapp_replied";
     const isBreakupSent = lead.status === "whatsapp_breakup_sent";
     const isFollowedUp = lead.status === "whatsapp_followup_sent" || isBreakupSent;
-    const isSent = lead.status === "whatsapp_sent" || isFollowedUp || Boolean(lead.whatsapp_sent_at);
+    const isSent = lead.status === "whatsapp_sent" || isFollowedUp || isReplied || Boolean(lead.whatsapp_sent_at);
+    const waClicks = Math.max(Number(lead.wa_click_count || 0), Number(lead.demo_view_count || 0));
     const sentTimestamp = lead.whatsapp_sent_at || lead.whatsapp_followup_sent_at || lead.updatedAt || "";
     const sentElapsed = getFollowUpElapsedInfo(sentTimestamp, 3);
     const isDue3Days = lead.status === "whatsapp_sent" && sentElapsed.isDue;
@@ -1196,11 +1336,20 @@ export default function OutreachDashboard() {
     const waDemoHref = buildWhatsAppFollowUpUrl(lead);
     const wa3DayHref = buildWhatsApp3DayFollowUpUrl(lead);
     const waBreakupHref = buildWhatsAppBreakupUrl(lead);
+    const previewDemoHref = getDemoUrl(lead, { preview: true });
 
     return (
       <tr key={lead.id || lead.whatsapp_digits || index} className="hover:bg-slate-800/40 transition">
         <td className="py-3.5 px-4">
-          <div className="font-medium text-white">{lead.business_name}</div>
+          <div className="font-medium text-white flex items-center gap-2 flex-wrap">
+            <span>{lead.business_name}</span>
+            {waClicks > 0 && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/20 text-blue-300 border border-blue-500/40">
+                <MousePointerClick className="w-3 h-3" />
+                Demo Viewed ({waClicks}x)
+              </span>
+            )}
+          </div>
           <div className="text-xs text-emerald-400 font-mono flex items-center gap-2 mt-0.5">
             <FaWhatsapp className="w-3.5 h-3.5 shrink-0" />
             <span>{lead.whatsapp_number}</span>
@@ -1216,6 +1365,19 @@ export default function OutreachDashboard() {
               )}
             </button>
           </div>
+          {showSentDate && (
+            <input
+              type="text"
+              defaultValue={lead.wa_notes || ""}
+              key={`${lead.whatsapp_digits}-${lead.wa_notes || ""}`}
+              placeholder="Add note (e.g. asked for logo swap, call Friday)..."
+              onBlur={(e) => handleSaveWhatsappNote(lead, e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") e.currentTarget.blur();
+              }}
+              className="mt-2 w-full max-w-xs bg-slate-950/80 border border-slate-800 focus:border-emerald-500 rounded px-2.5 py-1 text-[11px] text-slate-200 placeholder-slate-500 focus:outline-none"
+            />
+          )}
         </td>
         <td className="py-3.5 px-4 text-slate-300 whitespace-nowrap">
           <span className="inline-flex items-center gap-1.5 text-xs text-slate-300">
@@ -1246,17 +1408,22 @@ export default function OutreachDashboard() {
         )}
         <td className="py-3.5 px-4 whitespace-nowrap">
           <a
-            href={getDemoUrl(lead)}
+            href={previewDemoHref}
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 hover:underline font-mono whitespace-nowrap"
           >
-            {getDemoUrl(lead).replace("https://veltrixhub.ng", "")}
+            {previewDemoHref.replace("https://veltrixhub.ng", "").replace(/[?&]preview=1/, "")}
             <ExternalLink className="w-3 h-3 shrink-0" />
           </a>
         </td>
         <td className="py-3.5 px-4 whitespace-nowrap">
-          {isBreakupSent ? (
+          {isReplied ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap">
+              <Inbox className="w-3 h-3 text-emerald-400" />
+              Replied / Warm
+            </span>
+          ) : isBreakupSent ? (
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 whitespace-nowrap">
               <CheckCircle2 className="w-3 h-3 text-slate-400" />
               Final Nudge Sent
@@ -1313,22 +1480,24 @@ export default function OutreachDashboard() {
             <Send className="w-3 h-3" />
             Send Demo Link
           </a>
-          <a
-            href={wa3DayHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => handleMarkWhatsappStatus(lead, "whatsapp_followup_sent")}
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold border transition ${
-              isFollowedUp
-                ? "bg-indigo-600/80 hover:bg-indigo-500 border-indigo-500 text-white"
-                : "bg-amber-600 hover:bg-amber-500 border-amber-500 text-white"
-            }`}
-            title="Step 3: Send 3-day follow-up reminder on WhatsApp"
-          >
-            <Clock className="w-3 h-3" />
-            Follow Up
-          </a>
-          {showSentDate && isFollowedUp && !isBreakupSent && (
+          {!isReplied && (
+            <a
+              href={wa3DayHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => handleMarkWhatsappStatus(lead, "whatsapp_followup_sent")}
+              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold border transition ${
+                isFollowedUp
+                  ? "bg-indigo-600/80 hover:bg-indigo-500 border-indigo-500 text-white"
+                  : "bg-amber-600 hover:bg-amber-500 border-amber-500 text-white"
+              }`}
+              title="Step 3: Send 3-day follow-up reminder on WhatsApp"
+            >
+              <Clock className="w-3 h-3" />
+              Follow Up
+            </a>
+          )}
+          {showSentDate && isFollowedUp && !isBreakupSent && !isReplied && (
             <a
               href={waBreakupHref}
               target="_blank"
@@ -1340,6 +1509,16 @@ export default function OutreachDashboard() {
               <Send className="w-3 h-3" />
               Final Nudge
             </a>
+          )}
+          {showSentDate && !isReplied && (
+            <button
+              onClick={() => handleMarkWhatsappStatus(lead, "whatsapp_replied")}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-emerald-950/70 hover:bg-emerald-900 text-emerald-300 text-xs font-semibold border border-emerald-600/50 transition"
+              title="Mark as Replied / Warm Conversation"
+            >
+              <Inbox className="w-3 h-3" />
+              Replied
+            </button>
           )}
           <button
             onClick={() => handleMarkWhatsappStatus(lead, isSent ? "whatsapp_ready" : "whatsapp_sent")}
@@ -1552,13 +1731,25 @@ export default function OutreachDashboard() {
                   </div>
                 </div>
                 <div className="divide-y divide-slate-800/70">
-                  {hotLeads.slice(0, 6).map((hl) => {
-                    const waHotHref = formatNigerianWhatsApp(hl.phone) ? buildWhatsAppHotLeadUrl(hl) : "";
+                  {hotLeads.slice(0, 8).map((hl) => {
+                    const waTarget = hl.whatsapp_digits || hl.whatsapp_number || hl.phone;
+                    const waHotHref = formatNigerianWhatsApp(waTarget) ? buildWhatsAppHotLeadUrl(hl) : "";
                     return (
-                      <div key={hl.email} className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-slate-800/30 transition">
+                      <div key={hl.hotKey || hl.email || hl.whatsapp_digits} className="p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 hover:bg-slate-800/30 transition">
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
                             <span className="font-semibold text-sm text-white">{hl.business_name}</span>
+                            {hl.channel === "whatsapp" ? (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                                <FaWhatsapp className="w-3 h-3" />
+                                WhatsApp
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-slate-800 text-slate-300 border border-slate-700">
+                                <Mail className="w-3 h-3" />
+                                Email
+                              </span>
+                            )}
                             {hl.click_count > 0 && (
                               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/20 text-blue-300 border border-blue-500/30">
                                 <MousePointerClick className="w-3 h-3" />
@@ -1575,7 +1766,7 @@ export default function OutreachDashboard() {
                           <div className="text-xs text-slate-400 mt-1 flex flex-wrap items-center gap-3">
                             <span>{hl.city}</span>
                             <span className="capitalize">{(hl.niche || "service").replace("-", " ")}</span>
-                            <span className="font-mono text-slate-300">{hl.email}</span>
+                            <span className="font-mono text-slate-300">{hl.email || hl.whatsapp_number}</span>
                           </div>
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
@@ -1584,13 +1775,16 @@ export default function OutreachDashboard() {
                               href={waHotHref}
                               target="_blank"
                               rel="noopener noreferrer"
+                              onClick={() => {
+                                if (hl.channel === "email") handleMarkEmailCrossTouch(hl);
+                              }}
                               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition"
                             >
                               <FaWhatsapp className="w-3.5 h-3.5" />
                               WhatsApp Now
                             </a>
                           )}
-                          {hl.status === "sent" && (
+                          {hl.channel === "email" && hl.status === "sent" && (
                             <button
                               onClick={() => handleSingleEmailFollowUp(hl)}
                               disabled={Boolean(sendingFollowUpId)}
@@ -2242,7 +2436,7 @@ export default function OutreachDashboard() {
                 Prospect Inbound Replies
               </h2>
               <p className="text-xs text-slate-300">
-                All replies automatically route to <span className="text-blue-300 font-mono">kayode@veltrixhub.ng</span>.
+                {responsesNotice || "All email replies route to kayode@veltrixhub.ng. Log email or WhatsApp replies here."}
               </p>
             </div>
 
@@ -2277,7 +2471,7 @@ export default function OutreachDashboard() {
                       {rep.channel || "Email"}
                     </span>
                   </div>
-                  <p className="text-[11px] font-mono text-slate-400 truncate">{rep.email}</p>
+                  <p className="text-[11px] font-mono text-slate-400 truncate">{rep.email || rep.whatsapp_number || rep.whatsapp_digits}</p>
                   <p className="text-xs text-slate-300 line-clamp-3 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800/80 italic">
                     "{rep.message}"
                   </p>
@@ -2317,14 +2511,28 @@ export default function OutreachDashboard() {
               <form onSubmit={handleLogResponse} className="space-y-3.5">
                 <div>
                   <label className="text-[11px] uppercase font-semibold text-slate-400 block mb-1">
-                    Prospect Email
+                    Prospect Email {newReplyNote.channel === "WhatsApp" ? "(Optional)" : ""}
                   </label>
                   <input
                     type="email"
-                    required
+                    required={!newReplyNote.phone}
                     placeholder="e.g. director@company.ng"
                     value={newReplyNote.email}
                     onChange={(e) => setNewReplyNote({ ...newReplyNote, email: e.target.value })}
+                    className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] uppercase font-semibold text-slate-400 block mb-1">
+                    WhatsApp / Phone Number {newReplyNote.email ? "(Optional)" : ""}
+                  </label>
+                  <input
+                    type="text"
+                    required={!newReplyNote.email}
+                    placeholder="e.g. 08031234567 or +234 803 123 4567"
+                    value={newReplyNote.phone}
+                    onChange={(e) => setNewReplyNote({ ...newReplyNote, phone: e.target.value })}
                     className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-blue-500"
                   />
                 </div>
@@ -2409,7 +2617,9 @@ export default function OutreachDashboard() {
                 >
                   <div className="space-y-1">
                     <p className="text-xs font-bold text-white truncate max-w-[200px]">{rec.business_name}</p>
-                    <p className="text-[11px] font-mono text-slate-400 truncate max-w-[200px]">{rec.email}</p>
+                    <p className="text-[11px] font-mono text-slate-400 truncate max-w-[200px]">
+                      {rec.email || rec.whatsapp_number || rec.whatsapp_digits}
+                    </p>
                     <div className="flex items-center gap-2 pt-1">
                       {rec.open_count > 0 && (
                         <span className="inline-flex items-center gap-1 text-[10px] font-medium text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20">
@@ -2737,11 +2947,16 @@ export default function OutreachDashboard() {
                                     href={waCrossTouchHref}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold bg-emerald-600 hover:bg-emerald-500 text-white transition"
-                                    title="Double-tap via WhatsApp"
+                                    onClick={() => handleMarkEmailCrossTouch(row)}
+                                    className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold transition ${
+                                      row.wa_cross_touched_at
+                                        ? "bg-emerald-950/70 hover:bg-emerald-900 text-emerald-300 border border-emerald-600/50"
+                                        : "bg-emerald-600 hover:bg-emerald-500 text-white"
+                                    }`}
+                                    title={row.wa_cross_touched_at ? "WhatsApp double-tap already logged" : "Double-tap via WhatsApp"}
                                   >
                                     <FaWhatsapp className="w-3.5 h-3.5" />
-                                    Double-Tap
+                                    {row.wa_cross_touched_at ? "WA Touched" : "Double-Tap"}
                                   </a>
                                 )}
                                 <button
@@ -2802,6 +3017,24 @@ export default function OutreachDashboard() {
                 <div className="text-2xl font-bold text-emerald-300">{waSentCount}</div>
                 <p className="text-xs text-slate-400 mt-1">Total contacts messaged before</p>
               </div>
+              <div className="bg-slate-900/80 border border-blue-500/30 rounded-xl p-5">
+                <div className="flex items-center justify-between text-slate-400 mb-1.5">
+                  <span className="text-xs font-semibold uppercase tracking-wider">Demo Viewed</span>
+                  <MousePointerClick className="w-4 h-4 text-blue-400" />
+                </div>
+                <div className="text-2xl font-bold text-blue-300">{waDemoClickedCount}</div>
+                <p className="text-xs text-slate-400 mt-1">Opened your preview link</p>
+              </div>
+              <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+                <div className="flex items-center justify-between text-slate-400 mb-1.5">
+                  <span className="text-xs font-semibold uppercase tracking-wider">Replied / Followed Up</span>
+                  <CheckCircle2 className="w-4 h-4 text-indigo-400" />
+                </div>
+                <div className="text-2xl font-bold text-white">{waSentRepliedCount + waSentFollowedCount + waSentBreakupCount}</div>
+                <p className="text-xs text-slate-400 mt-1">
+                  {waSentRepliedCount} replied &bull; {waSentFollowedCount} followed up
+                </p>
+              </div>
               <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
                 <div className="flex items-center justify-between text-slate-400 mb-1.5">
                   <span className="text-xs font-semibold uppercase tracking-wider">Awaiting Follow-Up</span>
@@ -2809,24 +3042,6 @@ export default function OutreachDashboard() {
                 </div>
                 <div className="text-2xl font-bold text-white">{waSentInitialCount}</div>
                 <p className="text-xs text-slate-400 mt-1">{waSentDue3DayCount} due 3+ days ago</p>
-              </div>
-              <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
-                <div className="flex items-center justify-between text-slate-400 mb-1.5">
-                  <span className="text-xs font-semibold uppercase tracking-wider">Followed Up / Nudged</span>
-                  <CheckCircle2 className="w-4 h-4 text-indigo-400" />
-                </div>
-                <div className="text-2xl font-bold text-white">{waSentFollowedCount + waSentBreakupCount}</div>
-                <p className="text-xs text-slate-400 mt-1">
-                  {waSentFollowedCount} followed up &bull; {waSentBreakupCount} final nudge
-                </p>
-              </div>
-              <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
-                <div className="flex items-center justify-between text-slate-400 mb-1.5">
-                  <span className="text-xs font-semibold uppercase tracking-wider">Showing Results</span>
-                  <Users className="w-4 h-4 text-blue-400" />
-                </div>
-                <div className="text-2xl font-bold text-white">{filteredWhatsappFollowUpLeads.length}</div>
-                <p className="text-xs text-slate-400 mt-1">Matching search &amp; filters</p>
               </div>
             </div>
 
@@ -2891,6 +3106,8 @@ export default function OutreachDashboard() {
                     className="py-1.5 px-3 bg-slate-950 border border-slate-800 rounded-lg text-sm text-slate-300 focus:outline-none focus:border-emerald-500"
                   >
                     <option value="all">All Sent ({waSentCount})</option>
+                    <option value="clicked">Demo Viewed ({waDemoClickedCount})</option>
+                    <option value="replied">Replied / Warm ({waSentRepliedCount})</option>
                     <option value="initial">Initial Pitch Sent ({waSentInitialCount})</option>
                     <option value="due">3+ Days Due ({waSentDue3DayCount})</option>
                     <option value="followed">Followed Up ({waSentFollowedCount})</option>
@@ -3259,12 +3476,12 @@ export default function OutreachDashboard() {
                       </td>
                       <td className="py-3.5 px-4">
                         <a
-                          href={getDemoUrl(lead)}
+                          href={getDemoUrl(lead, { preview: true })}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 hover:underline font-mono"
                         >
-                          {getDemoUrl(lead).replace("https://veltrixhub.ng", "")}
+                          {getDemoUrl(lead, { preview: true }).replace("https://veltrixhub.ng", "").replace(/[?&]preview=1/, "")}
                           <ExternalLink className="w-3 h-3" />
                         </a>
                       </td>
@@ -3326,12 +3543,27 @@ export default function OutreachDashboard() {
                             href={buildWhatsAppCrossTouchUrl(lead)}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition"
-                            title="WhatsApp Double-Tap using their Google Business number"
+                            onClick={() => handleMarkEmailCrossTouch(lead)}
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold transition ${
+                              lead.wa_cross_touched_at
+                                ? "bg-emerald-950/70 hover:bg-emerald-900 text-emerald-300 border border-emerald-600/50"
+                                : "bg-emerald-600 hover:bg-emerald-500 text-white"
+                            }`}
+                            title={lead.wa_cross_touched_at ? "WhatsApp double-tap already logged" : "WhatsApp Double-Tap using their Google Business number"}
                           >
                             <FaWhatsapp className="w-3.5 h-3.5" />
-                            Double-Tap
+                            {lead.wa_cross_touched_at ? "WA Touched" : "Double-Tap"}
                           </a>
+                        )}
+                        {["sent", "followup_sent", "breakup_sent"].includes(lead.status) && (
+                          <button
+                            onClick={() => handleMarkEmailReplied(lead)}
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-emerald-950/70 hover:bg-emerald-900 text-emerald-300 text-xs font-semibold border border-emerald-600/50 transition"
+                            title="Mark prospect as replied"
+                          >
+                            <Inbox className="w-3 h-3" />
+                            Replied
+                          </button>
                         )}
                         <button
                           onClick={() => setPreviewLead(lead)}

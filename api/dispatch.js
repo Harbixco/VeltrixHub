@@ -185,7 +185,7 @@ async function calculateProgress(db) {
 
       for (const lead of allLeads) {
         const st = (lead.status || "pending").toLowerCase();
-        if (st === "whatsapp_ready" || st === "whatsapp_sent" || st === "whatsapp_followup_sent" || st === "whatsapp_breakup_sent" || st === "new") {
+        if (st === "whatsapp_ready" || st === "whatsapp_sent" || st === "whatsapp_followup_sent" || st === "whatsapp_breakup_sent" || st === "whatsapp_replied" || st === "new") {
           if (st !== "new") whatsappReady++;
           if (st === "whatsapp_sent") {
             const waElapsed = getFollowUpElapsedInfo(lead.whatsapp_sent_at || lead.updatedAt, 3);
@@ -340,25 +340,28 @@ export default async function handler(req, res) {
     });
   }
 
-  // 2B. MARK WHATSAPP LEAD SENT / FOLLOW-UP SENT / BREAKUP SENT / READY
+  // 2B. MARK WHATSAPP STATUS (SENT / FOLLOW-UP / BREAKUP / REPLIED / READY) & NOTES
   if (
     mode === "mark_whatsapp_sent" ||
     mode === "mark_whatsapp_ready" ||
     mode === "mark_whatsapp_followup_sent" ||
-    mode === "mark_whatsapp_breakup_sent"
+    mode === "mark_whatsapp_breakup_sent" ||
+    mode === "mark_whatsapp_replied"
   ) {
     const waDigits = String(req.body?.whatsapp_digits || req.query?.whatsapp_digits || "").trim();
     if (!waDigits || !db) {
       return res.status(400).json({ success: false, error: "whatsapp_digits and database connection required" });
     }
     const nextStatus =
-      mode === "mark_whatsapp_breakup_sent"
-        ? "whatsapp_breakup_sent"
-        : mode === "mark_whatsapp_followup_sent"
-          ? "whatsapp_followup_sent"
-          : mode === "mark_whatsapp_sent"
-            ? "whatsapp_sent"
-            : "whatsapp_ready";
+      mode === "mark_whatsapp_replied"
+        ? "whatsapp_replied"
+        : mode === "mark_whatsapp_breakup_sent"
+          ? "whatsapp_breakup_sent"
+          : mode === "mark_whatsapp_followup_sent"
+            ? "whatsapp_followup_sent"
+            : mode === "mark_whatsapp_sent"
+              ? "whatsapp_sent"
+              : "whatsapp_ready";
     const nowIso = new Date().toISOString();
     const setFields = {
       status: nextStatus,
@@ -370,16 +373,46 @@ export default async function handler(req, res) {
       setFields.whatsapp_followup_sent_at = nowIso;
     } else if (nextStatus === "whatsapp_breakup_sent") {
       setFields.whatsapp_breakup_sent_at = nowIso;
+    } else if (nextStatus === "whatsapp_replied") {
+      setFields.whatsapp_replied_at = nowIso;
     } else {
       setFields.whatsapp_sent_at = "";
       setFields.whatsapp_followup_sent_at = "";
       setFields.whatsapp_breakup_sent_at = "";
+      setFields.whatsapp_replied_at = "";
     }
     await db.collection(LEADS_COLLECTION).updateOne(
       { whatsapp_digits: waDigits },
       { $set: setFields }
     );
     return res.status(200).json({ success: true, whatsapp_digits: waDigits, status: nextStatus, updatedAt: nowIso });
+  }
+
+  if (mode === "update_whatsapp_note") {
+    const waDigits = String(req.body?.whatsapp_digits || req.query?.whatsapp_digits || "").trim();
+    const waNotes = String(req.body?.wa_notes ?? "").trim().slice(0, 500);
+    if (!waDigits || !db) {
+      return res.status(400).json({ success: false, error: "whatsapp_digits and database connection required" });
+    }
+    const nowIso = new Date().toISOString();
+    await db.collection(LEADS_COLLECTION).updateOne(
+      { whatsapp_digits: waDigits },
+      { $set: { wa_notes: waNotes, updatedAt: nowIso } }
+    );
+    return res.status(200).json({ success: true, whatsapp_digits: waDigits, wa_notes: waNotes, updatedAt: nowIso });
+  }
+
+  if (mode === "mark_wa_cross_touch") {
+    const email = cleanEmail(req.body?.email || req.query?.email || "");
+    if (!email || !db) {
+      return res.status(400).json({ success: false, error: "valid email and database connection required" });
+    }
+    const nowIso = new Date().toISOString();
+    await db.collection(LEADS_COLLECTION).updateOne(
+      { email },
+      { $set: { wa_cross_touched_at: nowIso, updatedAt: nowIso } }
+    );
+    return res.status(200).json({ success: true, email, wa_cross_touched_at: nowIso });
   }
 
   // 3. DRY RUN (SIMULATION MODE)
@@ -525,6 +558,22 @@ export default async function handler(req, res) {
       { upsert: true }
     );
 
+    const repliedSet = new Set();
+    if (mode === "followup" || mode === "breakup") {
+      try {
+        const loggedReplies = await db
+          .collection("inbound_responses")
+          .find({ email: { $exists: true, $nin: [null, ""] } }, { projection: { email: 1 } })
+          .toArray();
+        for (const r of loggedReplies) {
+          const em = cleanEmail(r.email);
+          if (em) repliedSet.add(em);
+        }
+      } catch {
+        // Safe fallback
+      }
+    }
+
     let pendingLeads = [];
     if (mode === "followup") {
       const targetEmail = (req.body?.targetEmail || req.query?.targetEmail || "").toLowerCase().trim();
@@ -545,7 +594,8 @@ export default async function handler(req, res) {
         .toArray();
       pendingLeads = sentCandidates
         .filter((l) => {
-          if (!cleanEmail(l.email)) return false;
+          const cleaned = cleanEmail(l.email);
+          if (!cleaned || repliedSet.has(cleaned)) return false;
           if (targetEmail) return true;
           return getFollowUpElapsedInfo(l.sent_at, 3).isDue;
         })
@@ -569,7 +619,8 @@ export default async function handler(req, res) {
         .toArray();
       pendingLeads = candidates
         .filter((l) => {
-          if (!cleanEmail(l.email)) return false;
+          const cleaned = cleanEmail(l.email);
+          if (!cleaned || repliedSet.has(cleaned)) return false;
           if (targetEmail) return true;
           return getFollowUpElapsedInfo(l.followup_sent_at || l.sent_at, 4).isDue;
         })
@@ -593,6 +644,7 @@ export default async function handler(req, res) {
             "whatsapp_sent",
             "whatsapp_followup_sent",
             "whatsapp_breakup_sent",
+            "whatsapp_replied",
             "New",
           ],
         },

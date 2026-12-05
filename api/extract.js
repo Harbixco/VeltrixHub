@@ -205,7 +205,7 @@ export default async function handler(req, res) {
         whatsapp_digits: { $exists: true, $nin: ["", null] },
         city: { $nin: nonNgRegexes },
       };
-      const sentStatuses = ["whatsapp_sent", "whatsapp_followup_sent", "whatsapp_breakup_sent"];
+      const sentStatuses = ["whatsapp_sent", "whatsapp_followup_sent", "whatsapp_breakup_sent", "whatsapp_replied"];
 
       // Query all already-sent WhatsApp contacts without cap so newer ready leads never hide past outreach
       const [sentDocs, readyDocs] = await Promise.all([
@@ -263,10 +263,17 @@ export default async function handler(req, res) {
           demo_url: norm.demo_url,
           audit_status: doc.audit_status || "No Website Listed",
           address: doc.address || "",
+          rating: doc.rating || null,
           status: doc.status || "whatsapp_ready",
           whatsapp_sent_at: doc.whatsapp_sent_at || "",
           whatsapp_followup_sent_at: doc.whatsapp_followup_sent_at || "",
           whatsapp_breakup_sent_at: doc.whatsapp_breakup_sent_at || "",
+          whatsapp_replied_at: doc.whatsapp_replied_at || "",
+          wa_notes: doc.wa_notes || "",
+          wa_click_count: Number(doc.wa_click_count || 0),
+          last_wa_clicked_at: doc.last_wa_clicked_at || "",
+          demo_view_count: Number(doc.demo_view_count || 0),
+          demo_viewed_at: doc.demo_viewed_at || "",
           updatedAt: doc.updatedAt || "",
         };
       });
@@ -332,6 +339,10 @@ export default async function handler(req, res) {
             followup_sent_at: doc.followup_sent_at || "",
             breakup_sent_at: doc.breakup_sent_at || "",
             replied_at: doc.replied_at || "",
+            rating: doc.rating || null,
+            wa_cross_touched_at: doc.wa_cross_touched_at || "",
+            demo_view_count: Number(doc.demo_view_count || 0),
+            demo_viewed_at: doc.demo_viewed_at || "",
             sent_at: doc.sent_at || "",
             sent_by: doc.sent_by || "",
             source: doc.source || "MongoDB Atlas",
@@ -663,6 +674,7 @@ export default async function handler(req, res) {
                   hasWebsite: false,
                   pitch_track: "no_website",
                   audit_status: website ? "Social/Directory Link Only" : "No Website Listed",
+                  rating: p.rating || null,
                   status: "whatsapp_ready",
                   is_deliverable: false,
                   source: "Google Places (No Website - WhatsApp Ready)",
@@ -746,6 +758,7 @@ export default async function handler(req, res) {
                   pitch_track: pitchTrack,
                   audit_reasons: item.audit.reasons,
                   audit_status: item.audit.auditSummary,
+                  rating: item.p.rating || null,
                   is_deliverable: true,
                   mx_verified: true,
                   status: "pending",

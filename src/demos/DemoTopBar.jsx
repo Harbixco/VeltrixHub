@@ -121,6 +121,11 @@ export default function DemoTopBar({ demoName = 'Client Template Demo' }) {
         </div>
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {customBiz && (
+            <span className="hidden md:inline-flex items-center px-2.5 py-1 rounded-full bg-slate-800/80 border border-slate-700 text-[11px] font-medium text-slate-200">
+              &#8358;0 Upfront Until Approved &bull; 3&ndash;5 Day Launch
+            </span>
+          )}
           <a
             href={'https://wa.me/2348087098270?text=' + whatsappMsg}
             target="_blank"
