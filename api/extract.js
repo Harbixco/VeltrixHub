@@ -10,9 +10,6 @@ import {
   isEnterpriseOrSkipLead,
   auditWebsiteHtml,
   classifyLeadPitchTrack,
-  buildWhatsAppPitchUrl,
-  buildWhatsAppFollowUpUrl,
-  buildWhatsApp3DayFollowUpUrl,
   formatNigerianWhatsApp,
   normalizeLead,
   NIGERIAN_STATES,
@@ -204,27 +201,57 @@ export default async function handler(req, res) {
     try {
       const db = await getDb();
       const nonNgRegexes = NON_NIGERIAN_CITIES.map((c) => new RegExp(`^${c}$`, "i"));
-      const waDocs = await db
-        .collection(LEADS_COLLECTION)
-        .find({
-          status: { $in: ["whatsapp_ready", "whatsapp_sent", "whatsapp_followup_sent", "whatsapp_breakup_sent"] },
-          whatsapp_digits: { $exists: true, $nin: ["", null] },
-          city: { $nin: nonNgRegexes },
-        })
-        .sort({ updatedAt: -1 })
-        .limit(1000)
-        .toArray();
+      const baseFilter = {
+        whatsapp_digits: { $exists: true, $nin: ["", null] },
+        city: { $nin: nonNgRegexes },
+      };
+      const sentStatuses = ["whatsapp_sent", "whatsapp_followup_sent", "whatsapp_breakup_sent"];
+
+      // Query all already-sent WhatsApp contacts without cap so newer ready leads never hide past outreach
+      const [sentDocs, readyDocs] = await Promise.all([
+        db
+          .collection(LEADS_COLLECTION)
+          .find({
+            ...baseFilter,
+            $or: [
+              { status: { $in: sentStatuses } },
+              { whatsapp_sent_at: { $exists: true, $nin: ["", null] } },
+            ],
+          })
+          .sort({ whatsapp_sent_at: -1, updatedAt: -1 })
+          .toArray(),
+        db
+          .collection(LEADS_COLLECTION)
+          .find({
+            ...baseFilter,
+            status: "whatsapp_ready",
+            $or: [
+              { whatsapp_sent_at: { $exists: false } },
+              { whatsapp_sent_at: "" },
+              { whatsapp_sent_at: null },
+            ],
+          })
+          .sort({ updatedAt: -1 })
+          .limit(2500)
+          .toArray(),
+      ]);
+
+      const mergedMap = new Map();
+      for (const doc of readyDocs) {
+        mergedMap.set(doc.whatsapp_digits, doc);
+      }
+      for (const doc of sentDocs) {
+        mergedMap.set(doc.whatsapp_digits, doc);
+      }
+
+      const waDocs = Array.from(mergedMap.values()).sort((a, b) => {
+        const tA = new Date(a.updatedAt || a.whatsapp_sent_at || 0).getTime();
+        const tB = new Date(b.updatedAt || b.whatsapp_sent_at || 0).getTime();
+        return tB - tA;
+      });
 
       const leads = waDocs.map((doc) => {
         const norm = normalizeLead(doc);
-        const waLead = {
-          ...norm,
-          whatsapp_number: doc.whatsapp_number || doc.phone || doc.whatsapp_digits,
-          whatsapp_digits: doc.whatsapp_digits,
-        };
-        const waLink = buildWhatsAppPitchUrl(waLead);
-        const waDemoLink = buildWhatsAppFollowUpUrl(waLead);
-        const waFollowupLink = buildWhatsApp3DayFollowUpUrl(waLead);
         return {
           id: doc._id?.toString() || doc.whatsapp_digits,
           business_name: norm.business_name,
@@ -233,9 +260,6 @@ export default async function handler(req, res) {
           state: doc.state || norm.city,
           whatsapp_number: doc.whatsapp_number || doc.phone,
           whatsapp_digits: doc.whatsapp_digits,
-          wa_link: waLink,
-          wa_demo_link: waDemoLink,
-          wa_followup_link: waFollowupLink,
           demo_url: norm.demo_url,
           audit_status: doc.audit_status || "No Website Listed",
           address: doc.address || "",
@@ -243,10 +267,6 @@ export default async function handler(req, res) {
           whatsapp_sent_at: doc.whatsapp_sent_at || "",
           whatsapp_followup_sent_at: doc.whatsapp_followup_sent_at || "",
           whatsapp_breakup_sent_at: doc.whatsapp_breakup_sent_at || "",
-          deal_stage: doc.deal_stage || (doc.status === "whatsapp_sent" || doc.status === "whatsapp_followup_sent" ? "contacted" : ""),
-          deal_value: doc.deal_value || 0,
-          deal_notes: doc.deal_notes || "",
-          deal_updated_at: doc.deal_updated_at || "",
           updatedAt: doc.updatedAt || "",
         };
       });
@@ -254,6 +274,7 @@ export default async function handler(req, res) {
       return res.status(200).json({
         success: true,
         count: leads.length,
+        sent_count: sentDocs.length,
         leads,
       });
     } catch (err) {
@@ -311,10 +332,6 @@ export default async function handler(req, res) {
             followup_sent_at: doc.followup_sent_at || "",
             breakup_sent_at: doc.breakup_sent_at || "",
             replied_at: doc.replied_at || "",
-            deal_stage: doc.deal_stage || "",
-            deal_value: doc.deal_value || 0,
-            deal_notes: doc.deal_notes || "",
-            deal_updated_at: doc.deal_updated_at || "",
             sent_at: doc.sent_at || "",
             sent_by: doc.sent_by || "",
             source: doc.source || "MongoDB Atlas",

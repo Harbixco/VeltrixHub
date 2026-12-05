@@ -382,41 +382,6 @@ export default async function handler(req, res) {
     return res.status(200).json({ success: true, whatsapp_digits: waDigits, status: nextStatus, updatedAt: nowIso });
   }
 
-  // 2C. UPDATE DEAL PIPELINE STAGE & REVENUE VALUE (₦)
-  if (mode === "update_deal_stage") {
-    if (!db) {
-      return res.status(500).json({ success: false, error: "Database connection required" });
-    }
-    const email = String(req.body?.email || "").toLowerCase().trim();
-    const waDigits = String(req.body?.whatsapp_digits || "").trim();
-    const dealStage = String(req.body?.deal_stage || "replied").trim();
-    const dealValue = Number(req.body?.deal_value || 0);
-    const dealNotes = String(req.body?.deal_notes || "").trim();
-
-    if (!email && !waDigits) {
-      return res.status(400).json({ success: false, error: "Lead email or whatsapp_digits is required." });
-    }
-
-    const filter = email ? { email } : { whatsapp_digits: waDigits };
-    const nowIso = new Date().toISOString();
-    await db.collection(LEADS_COLLECTION).updateOne(filter, {
-      $set: {
-        deal_stage: dealStage,
-        deal_value: Number.isFinite(dealValue) ? dealValue : 0,
-        deal_notes: dealNotes,
-        deal_updated_at: nowIso,
-        updatedAt: nowIso,
-      },
-    });
-    return res.status(200).json({
-      success: true,
-      deal_stage: dealStage,
-      deal_value: Number.isFinite(dealValue) ? dealValue : 0,
-      deal_notes: dealNotes,
-      deal_updated_at: nowIso,
-    });
-  }
-
   // 3. DRY RUN (SIMULATION MODE)
   if (mode === "dry-run") {
     const progress = await calculateProgress(db);

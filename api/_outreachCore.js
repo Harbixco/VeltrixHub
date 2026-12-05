@@ -1178,71 +1178,59 @@ export function buildWhatsAppHotLeadUrl(rawLead) {
   return buildEncodedWhatsAppUrl(rawLead, generateWhatsAppHotLeadMessage);
 }
 
-export const DEAL_STAGES = [
-  { id: "contacted", label: "Contacted", defaultValue: 150000 },
-  { id: "replied", label: "Replied / Warm", defaultValue: 180000 },
-  { id: "proposal_sent", label: "Draft / Proposal Sent", defaultValue: 200000 },
-  { id: "negotiating", label: "Negotiating", defaultValue: 250000 },
-  { id: "won", label: "Won / Paid", defaultValue: 250000 },
-  { id: "lost", label: "Closed / Lost", defaultValue: 0 },
-];
+/** Returns true when a WhatsApp contact has already been messaged via WhatsApp. */
+export function isWhatsappSentLead(lead) {
+  if (!lead) return false;
+  const st = String(lead.status || "").toLowerCase().trim();
+  return (
+    st === "whatsapp_sent" ||
+    st === "whatsapp_followup_sent" ||
+    st === "whatsapp_breakup_sent" ||
+    Boolean(lead.whatsapp_sent_at)
+  );
+}
 
-export const OBJECTION_PLAYBOOK = [
-  {
-    id: "price",
-    label: "Price Objection",
-    prospectSays: "\"How much does it cost?\"",
-    objection: "\"How much does it cost?\"",
-    angle: "Value-Anchor + Preview Before Balance",
-    reply:
-      "Great question! For {{biz}}, our complete mobile-ready launch package in {{city}} is between ₦150,000 and ₦250,000 depending on pages and booking features — that includes the website we already configured for you, custom media/logo integration, Google Maps alignment, 1-click WhatsApp quote routing, and live deployment in 3–5 business days.\n\nBest part: send over your logo or 3 photos first so we swap them into your configured site before you commit to payment. Would you prefer our Starter Launch (₦150k) or Full Business Showcase (₦250k)?",
-  },
-  {
-    id: "instagram",
-    label: "Uses Instagram / WhatsApp",
-    prospectSays: "\"We already get customers on Instagram / WhatsApp.\"",
-    objection: "\"We already get customers on Instagram / WhatsApp.\"",
-    angle: "Capture Google Searchers + High-Ticket Trust",
-    reply:
-      "Instagram is great for engagement, and this works alongside it — not instead of it. When high-paying clients in {{city}} search Google for {{niche}} providers, Instagram pages rarely convert as cleanly as an owned website with verified trust cues and instant WhatsApp routing.\n\nThink of the site we configured for {{biz}} as a 24/7 digital office that sends Google searchers straight into your existing WhatsApp.",
-  },
-  {
-    id: "partner",
-    label: "Send Proposal / Partner Review",
-    prospectSays: "\"Send a proposal / I need to discuss with my partner.\"",
-    objection: "\"Send a proposal / I need to discuss with my partner.\"",
-    angle: "Micro-Summary + 48-Hour Anchor",
-    reply:
-      "Completely understood! To make your discussion with your partner easy:\n• Preview ready now: Already configured with {{biz}}'s details for them to inspect live\n• Turnaround: 3–5 business days for final photos, domain & launch\n• Scope: Mobile optimization, Google SEO setup, and 1-click WhatsApp leads\n• Next step: Zero-risk logo/photo swap before payment\n\nI'll check back briefly in 48 hours to answer any questions from your team.",
-  },
-  {
-    id: "budget",
-    label: "Budget Tight / Discount Request",
-    prospectSays: "\"Budget is tight right now / Can you discount?\"",
-    objection: "\"Budget is tight right now / Can you discount?\"",
-    angle: "Milestone Split + Starter Scope",
-    reply:
-      "I hear you — cashflow timing matters. We can finalize the site we configured for {{biz}} on our lean Starter Launch (₦120,000) split into two milestones: 50% after you approve the updated draft with your real logo/photos, and 50% only when the final site goes live on your domain.\n\nThat way you see real value before paying the balance and start generating WhatsApp inquiries immediately.",
-  },
-  {
-    id: "later",
-    label: "Not Now / Next Month",
-    prospectSays: "\"Not now, maybe next month.\"",
-    objection: "\"Not now, maybe next month.\"",
-    angle: "Polite Park + Competitor Urgency",
-    reply:
-      "No problem at all! Let's touch base next month. Your pre-configured preview stays ready whenever you want us to finish it — just keep in mind we only partner with 2–3 competing {{niche}} businesses per district in {{city}}.",
-  },
-];
+/** Matches a WhatsApp lead against a search query across business, location, niche, and phone formats. */
+export function matchesWhatsappLeadSearch(lead, rawQuery = "") {
+  if (!lead) return false;
+  const q = String(rawQuery || "").trim().toLowerCase();
+  if (!q) return true;
 
-/** Replaces {{biz}}, {{city}}, and {{niche}} placeholders inside an objection script for a specific lead. */
-export function formatObjectionReply(template = "", rawLead = null) {
-  const lead = rawLead ? normalizeLead(rawLead) : { business_name: "your business", city: "your city", niche: "service" };
-  const nicheLabel = getNicheDisplayLabel(lead.niche);
-  return String(template || "")
-    .replace(/\{\{biz\}\}/g, lead.business_name || "your business")
-    .replace(/\{\{city\}\}/g, lead.city || "Nigeria")
-    .replace(/\{\{niche\}\}/g, nicheLabel || "business");
+  const textFields = [
+    lead.business_name,
+    lead.businessName,
+    lead.contact_name,
+    lead.city,
+    lead.state,
+    lead.address,
+    lead.niche,
+    String(lead.niche || "").replace(/-/g, " "),
+    lead.whatsapp_number,
+    lead.phone,
+    lead.whatsapp_digits,
+  ];
+  if (textFields.some((val) => String(val || "").toLowerCase().includes(q))) {
+    return true;
+  }
+
+  const qDigits = q.replace(/\D/g, "");
+  const hasLetters = /[a-z]/i.test(q);
+  if (qDigits.length > 0 && (!hasLetters || qDigits.length >= 4)) {
+    const waDigits = String(lead.whatsapp_digits || "").replace(/\D/g, "");
+    const phoneDigits = String(lead.whatsapp_number || lead.phone || "").replace(/\D/g, "");
+    const localWaDigits = waDigits.startsWith("234") && waDigits.length === 13 ? `0${waDigits.slice(3)}` : "";
+    const qAltDigits = qDigits.startsWith("0") && qDigits.length >= 2 ? `234${qDigits.slice(1)}` : "";
+    if (
+      (waDigits && waDigits.includes(qDigits)) ||
+      (phoneDigits && phoneDigits.includes(qDigits)) ||
+      (localWaDigits && localWaDigits.includes(qDigits)) ||
+      (qAltDigits && waDigits.includes(qAltDigits))
+    ) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
 /** Calculates days elapsed since a timestamp string and whether a 3-day follow-up is due. */

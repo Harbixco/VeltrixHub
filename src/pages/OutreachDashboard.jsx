@@ -13,10 +13,9 @@ import {
   getFollowUpElapsedInfo,
   cleanEmail,
   formatNigerianWhatsApp,
+  isWhatsappSentLead,
+  matchesWhatsappLeadSearch,
   NIGERIAN_STATES,
-  DEAL_STAGES,
-  OBJECTION_PLAYBOOK,
-  formatObjectionReply,
 } from "../../api/_outreachCore.js";
 import { FaWhatsapp } from "react-icons/fa";
 import {
@@ -53,8 +52,6 @@ import {
   Menu,
   BarChart3,
   LayoutDashboard,
-  Briefcase,
-  TrendingUp,
 } from "lucide-react";
 
 // Fallback seed leads matching leads_veltrixhub.csv
@@ -238,13 +235,9 @@ export default function OutreachDashboard() {
   const [showManualCommands, setShowManualCommands] = useState(false);
   const [followUpChannelFilter, setFollowUpChannelFilter] = useState("all");
   const [followUpStageFilter, setFollowUpStageFilter] = useState("due");
+  const [waFollowUpStageFilter, setWaFollowUpStageFilter] = useState("all");
   const [sendingFollowUpId, setSendingFollowUpId] = useState("");
   const [sendingBreakupId, setSendingBreakupId] = useState("");
-  const [selectedPlaybookLeadKey, setSelectedPlaybookLeadKey] = useState("");
-  const [selectedObjectionId, setSelectedObjectionId] = useState(OBJECTION_PLAYBOOK[0]?.id || "price_high");
-  const [copiedPlaybookId, setCopiedPlaybookId] = useState("");
-  const [savingDealKey, setSavingDealKey] = useState("");
-  const [promoteLeadKey, setPromoteLeadKey] = useState("");
 
   // Tracking metrics
   const [trackingSummary, setTrackingSummary] = useState({
@@ -478,68 +471,6 @@ export default function OutreachDashboard() {
       });
     } finally {
       setSendingBreakupId("");
-    }
-  };
-
-  const handleUpdateDealStage = async (lead, nextStage, nextValue, nextNotes) => {
-    if (!lead) return;
-    const key = lead.email || lead.whatsapp_digits || lead.id;
-    const resolvedValue =
-      typeof nextValue === "number" && !Number.isNaN(nextValue)
-        ? nextValue
-        : Number(lead.deal_value || 0);
-    const resolvedNotes = typeof nextNotes === "string" ? nextNotes : lead.deal_notes || "";
-    const nowIso = new Date().toISOString();
-    setSavingDealKey(key);
-
-    if (lead.email) {
-      setLeads((prev) =>
-        prev.map((item) =>
-          item.email === lead.email
-            ? {
-                ...item,
-                deal_stage: nextStage,
-                deal_value: resolvedValue,
-                deal_notes: resolvedNotes,
-                deal_updated_at: nowIso,
-              }
-            : item
-        )
-      );
-    }
-    if (lead.whatsapp_digits) {
-      setWhatsappLeads((prev) =>
-        prev.map((item) =>
-          item.whatsapp_digits === lead.whatsapp_digits
-            ? {
-                ...item,
-                deal_stage: nextStage,
-                deal_value: resolvedValue,
-                deal_notes: resolvedNotes,
-                deal_updated_at: nowIso,
-              }
-            : item
-        )
-      );
-    }
-
-    try {
-      await fetch(getApiUrl("/api/dispatch"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          mode: "update_deal_stage",
-          email: lead.email || "",
-          whatsapp_digits: lead.whatsapp_digits || "",
-          deal_stage: nextStage,
-          deal_value: resolvedValue,
-          deal_notes: resolvedNotes,
-        }),
-      });
-    } catch (err) {
-      console.warn("Notice updating deal stage:", err);
-    } finally {
-      setSavingDealKey("");
     }
   };
 
@@ -953,7 +884,25 @@ export default function OutreachDashboard() {
     ...Array.from(new Set(whatsappLeads.map((l) => l.niche).filter(Boolean))),
   ];
 
-  const niches = activeTab === "whatsapp" ? waNiches : emailNiches;
+  const waSentLeads = whatsappLeads
+    .filter((l) => isWhatsappSentLead(l))
+    .sort((a, b) => {
+      const timeA = new Date(a.whatsapp_sent_at || a.whatsapp_followup_sent_at || a.updatedAt || 0).getTime();
+      const timeB = new Date(b.whatsapp_sent_at || b.whatsapp_followup_sent_at || b.updatedAt || 0).getTime();
+      return timeB - timeA;
+    });
+
+  const waSentNiches = [
+    "all",
+    ...Array.from(new Set(waSentLeads.map((l) => l.niche).filter(Boolean))),
+  ];
+
+  const niches =
+    activeTab === "whatsapp"
+      ? waNiches
+      : activeTab === "whatsapp-followup"
+        ? waSentNiches
+        : emailNiches;
 
   const getTrackingForLead = (email) => {
     if (!email || !trackingRecords.length) return null;
@@ -973,10 +922,29 @@ export default function OutreachDashboard() {
   });
 
   const filteredWhatsappLeads = whatsappLeads.filter((lead) => {
-    const matchesSearch =
-      (lead.business_name || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (lead.city || "").toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (lead.whatsapp_number || "").toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesSearch = matchesWhatsappLeadSearch(lead, searchTerm);
+    const matchesNiche = selectedNiche === "all" || lead.niche === selectedNiche;
+    return matchesSearch && matchesNiche;
+  });
+
+  const waSentInitialCount = waSentLeads.filter((l) => l.status === "whatsapp_sent").length;
+  const waSentDue3DayCount = waSentLeads.filter(
+    (l) => l.status === "whatsapp_sent" && getFollowUpElapsedInfo(l.whatsapp_sent_at || l.updatedAt, 3).isDue
+  ).length;
+  const waSentFollowedCount = waSentLeads.filter((l) => l.status === "whatsapp_followup_sent").length;
+  const waSentBreakupCount = waSentLeads.filter((l) => l.status === "whatsapp_breakup_sent").length;
+
+  const filteredWhatsappFollowUpLeads = waSentLeads.filter((lead) => {
+    if (waFollowUpStageFilter === "initial" && lead.status !== "whatsapp_sent") return false;
+    if (
+      waFollowUpStageFilter === "due" &&
+      !(lead.status === "whatsapp_sent" && getFollowUpElapsedInfo(lead.whatsapp_sent_at || lead.updatedAt, 3).isDue)
+    ) {
+      return false;
+    }
+    if (waFollowUpStageFilter === "followed" && lead.status !== "whatsapp_followup_sent") return false;
+    if (waFollowUpStageFilter === "breakup" && lead.status !== "whatsapp_breakup_sent") return false;
+    const matchesSearch = matchesWhatsappLeadSearch(lead, searchTerm);
     const matchesNiche = selectedNiche === "all" || lead.niche === selectedNiche;
     return matchesSearch && matchesNiche;
   });
@@ -1027,9 +995,12 @@ export default function OutreachDashboard() {
   };
 
   const handleDownloadCSV = () => {
-    if (activeTab === "whatsapp") {
+    if (activeTab === "whatsapp" || activeTab === "whatsapp-followup") {
+      const exportRows = activeTab === "whatsapp-followup" ? filteredWhatsappFollowUpLeads : filteredWhatsappLeads;
+      const exportFilename =
+        activeTab === "whatsapp-followup" ? "whatsapp_followup_contacts.csv" : "whatsapp_no_website_leads.csv";
       const header = "business_name,niche,city,whatsapp_number,wa_link,wa_demo_link,demo_url,audit_status,status,address\n";
-      const rows = filteredWhatsappLeads
+      const rows = exportRows
         .map((l) =>
           `"${(l.business_name || "").replace(/"/g, '""')}","${l.niche || ""}","${l.city || ""}","${l.whatsapp_number || ""}","${buildWhatsAppPitchUrl(l).replace(/"/g, '""')}","${buildWhatsAppFollowUpUrl(l).replace(/"/g, '""')}","${l.demo_url || ""}","${(l.audit_status || "").replace(/"/g, '""')}","${l.status || ""}","${(l.address || "").replace(/"/g, '""')}"`
         )
@@ -1038,7 +1009,7 @@ export default function OutreachDashboard() {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.setAttribute("href", url);
-      link.setAttribute("download", "whatsapp_no_website_leads.csv");
+      link.setAttribute("download", exportFilename);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -1078,8 +1049,8 @@ export default function OutreachDashboard() {
       : "0.0";
 
   const emailPendingCount = leads.filter((l) => (l.status || "pending") === "pending").length;
-  const waReadyCount = whatsappLeads.filter((l) => l.status === "whatsapp_ready" || !l.status).length;
-  const waSentCount = whatsappLeads.filter((l) => ["whatsapp_sent", "whatsapp_followup_sent", "whatsapp_breakup_sent"].includes(l.status)).length;
+  const waReadyCount = whatsappLeads.filter((l) => !isWhatsappSentLead(l)).length;
+  const waSentCount = waSentLeads.length;
   const totalDatabaseLeads = leads.length + whatsappLeads.length;
 
   // 3-Day Follow-Up + Day 7+ Closing Nudge Datasets (Email + WhatsApp)
@@ -1177,82 +1148,6 @@ export default function OutreachDashboard() {
       .sort((a, b) => b.click_count - a.click_count || b.open_count - a.open_count);
   })();
 
-  // Revenue Pipeline Datasets (Email + WhatsApp Deals)
-  const pipelineLeads = (() => {
-    const map = new Map();
-    const register = (item, channel) => {
-      const stage = item.deal_stage || (item.status === "replied" ? "replied" : "");
-      if (!stage) return;
-      const key = `${channel}:${item.email || item.whatsapp_digits || item.id}`;
-      map.set(key, {
-        ...item,
-        pipelineKey: key,
-        channel,
-        deal_stage: stage,
-        deal_value: Number(item.deal_value || 0),
-        deal_notes: item.deal_notes || "",
-      });
-    };
-    leads.forEach((l) => register(l, "email"));
-    whatsappLeads.forEach((l) => register(l, "whatsapp"));
-    return Array.from(map.values()).sort((a, b) => {
-      const timeA = new Date(a.deal_updated_at || a.updatedAt || 0).getTime();
-      const timeB = new Date(b.deal_updated_at || b.updatedAt || 0).getTime();
-      return timeB - timeA;
-    });
-  })();
-
-  const pipelineMetrics = pipelineLeads.reduce(
-    (acc, item) => {
-      const val = Number(item.deal_value || 0);
-      if (item.deal_stage === "won") {
-        acc.wonValue += val;
-        acc.wonCount += 1;
-      } else if (item.deal_stage !== "lost") {
-        acc.activeValue += val;
-        acc.activeDealsCount += 1;
-      }
-      return acc;
-    },
-    { activeValue: 0, wonValue: 0, activeDealsCount: 0, wonCount: 0 }
-  );
-
-  const promotableProspects = (() => {
-    const inPipelineEmails = new Set(pipelineLeads.map((p) => cleanEmail(p.email)).filter(Boolean));
-    const inPipelineWa = new Set(pipelineLeads.map((p) => p.whatsapp_digits).filter(Boolean));
-    const list = [];
-    for (const h of hotLeads) {
-      if (!inPipelineEmails.has(cleanEmail(h.email))) {
-        list.push({ key: `email:${h.email}`, label: `${h.business_name} (Hot Email • ${h.city})`, lead: h });
-      }
-    }
-    for (const w of whatsappLeads) {
-      if (["whatsapp_sent", "whatsapp_followup_sent"].includes(w.status) && !inPipelineWa.has(w.whatsapp_digits)) {
-        list.push({ key: `wa:${w.whatsapp_digits}`, label: `${w.business_name} (WhatsApp • ${w.city})`, lead: w });
-      }
-    }
-    for (const l of leads) {
-      if (["sent", "followup_sent", "breakup_sent"].includes(l.status) && !inPipelineEmails.has(cleanEmail(l.email))) {
-        if (!list.some((x) => x.key === `email:${l.email}`)) {
-          list.push({ key: `email:${l.email}`, label: `${l.business_name} (Email • ${l.city})`, lead: l });
-        }
-      }
-    }
-    return list.slice(0, 60);
-  })();
-
-  const activePlaybookLead =
-    pipelineLeads.find((p) => p.pipelineKey === selectedPlaybookLeadKey)?.lead ||
-    pipelineLeads.find((p) => p.pipelineKey === selectedPlaybookLeadKey) ||
-    pipelineLeads[0] ||
-    hotLeads[0] ||
-    whatsappLeads[0] ||
-    leads[0] ||
-    { business_name: "Your Business", city: "Lagos", niche: "painting" };
-
-  const activeObjection =
-    OBJECTION_PLAYBOOK.find((o) => o.id === selectedObjectionId) || OBJECTION_PLAYBOOK[0];
-
   const industryBreakdown = (() => {
     const counts = new Map();
     for (const l of leads) {
@@ -1276,8 +1171,8 @@ export default function OutreachDashboard() {
     { id: "overview", label: "Overview", icon: LayoutDashboard },
     { id: "emails", label: "Emails", count: emailPendingCount, icon: Mail },
     { id: "whatsapp", label: "WhatsApp", count: waReadyCount, icon: FaWhatsapp },
+    { id: "whatsapp-followup", label: "WhatsApp Follow Up", count: waSentCount, icon: FaWhatsapp },
     { id: "followups", label: "Follow-Ups", count: totalFollowUpDueCount + totalBreakupDueCount, icon: Clock },
-    { id: "pipeline", label: "Pipeline", count: pipelineMetrics.activeDealsCount, icon: Briefcase },
     { id: "analytics", label: "Analytics", count: trackingSummary.unique_opened + responses.length, icon: BarChart3 },
     { id: "mailboxes", label: "Mailboxes", count: SENDERS.length, icon: Server },
   ];
@@ -1287,6 +1182,175 @@ export default function OutreachDashboard() {
     setMenuOpen(false);
     setSearchTerm("");
     setSelectedNiche("all");
+    setWaFollowUpStageFilter("all");
+  };
+
+  const renderWhatsappRow = (lead, index, { showSentDate = false, showPitchButton = true } = {}) => {
+    const isBreakupSent = lead.status === "whatsapp_breakup_sent";
+    const isFollowedUp = lead.status === "whatsapp_followup_sent" || isBreakupSent;
+    const isSent = lead.status === "whatsapp_sent" || isFollowedUp || Boolean(lead.whatsapp_sent_at);
+    const sentTimestamp = lead.whatsapp_sent_at || lead.whatsapp_followup_sent_at || lead.updatedAt || "";
+    const sentElapsed = getFollowUpElapsedInfo(sentTimestamp, 3);
+    const isDue3Days = lead.status === "whatsapp_sent" && sentElapsed.isDue;
+    const waHref = buildWhatsAppPitchUrl(lead);
+    const waDemoHref = buildWhatsAppFollowUpUrl(lead);
+    const wa3DayHref = buildWhatsApp3DayFollowUpUrl(lead);
+    const waBreakupHref = buildWhatsAppBreakupUrl(lead);
+
+    return (
+      <tr key={lead.id || lead.whatsapp_digits || index} className="hover:bg-slate-800/40 transition">
+        <td className="py-3.5 px-4">
+          <div className="font-medium text-white">{lead.business_name}</div>
+          <div className="text-xs text-emerald-400 font-mono flex items-center gap-2 mt-0.5">
+            <FaWhatsapp className="w-3.5 h-3.5 shrink-0" />
+            <span>{lead.whatsapp_number}</span>
+            <button
+              onClick={() => handleCopy(lead.whatsapp_number, `wa-${lead.whatsapp_digits}`)}
+              className="text-slate-400 hover:text-white transition"
+              title="Copy phone number"
+            >
+              {copiedCmd === `wa-${lead.whatsapp_digits}` ? (
+                <Check className="w-3 h-3 text-emerald-400" />
+              ) : (
+                <Copy className="w-3 h-3" />
+              )}
+            </button>
+          </div>
+        </td>
+        <td className="py-3.5 px-4 text-slate-300 whitespace-nowrap">
+          <span className="inline-flex items-center gap-1.5 text-xs text-slate-300">
+            <MapPin className="w-3.5 h-3.5 text-slate-500" />
+            {lead.city}
+          </span>
+        </td>
+        <td className="py-3.5 px-4 whitespace-nowrap">
+          <span className="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 capitalize whitespace-nowrap">
+            {(lead.niche || "fashion").replace("-", " ")}
+          </span>
+        </td>
+        {showSentDate && (
+          <td className="py-3.5 px-4 whitespace-nowrap">
+            <div className="text-xs font-semibold text-white">
+              {sentTimestamp
+                ? sentElapsed.daysAgo === 0
+                  ? "Today"
+                  : `${sentElapsed.daysAgo} day${sentElapsed.daysAgo === 1 ? "" : "s"} ago`
+                : "Sent"}
+            </div>
+            {sentTimestamp && sentElapsed.timestampMs > 0 && (
+              <div className="text-[11px] text-slate-400 font-mono">
+                {new Date(sentElapsed.timestampMs).toLocaleDateString()}
+              </div>
+            )}
+          </td>
+        )}
+        <td className="py-3.5 px-4 whitespace-nowrap">
+          <a
+            href={getDemoUrl(lead)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 hover:underline font-mono whitespace-nowrap"
+          >
+            {getDemoUrl(lead).replace("https://veltrixhub.ng", "")}
+            <ExternalLink className="w-3 h-3 shrink-0" />
+          </a>
+        </td>
+        <td className="py-3.5 px-4 whitespace-nowrap">
+          {isBreakupSent ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 whitespace-nowrap">
+              <CheckCircle2 className="w-3 h-3 text-slate-400" />
+              Final Nudge Sent
+            </span>
+          ) : isFollowedUp ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 whitespace-nowrap">
+              <Clock className="w-3 h-3" />
+              Follow-Up Sent
+            </span>
+          ) : isDue3Days && showSentDate ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-300 border border-amber-500/40 whitespace-nowrap">
+              <Clock className="w-3 h-3" />
+              3+ Days Due
+            </span>
+          ) : isSent ? (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap">
+              <CheckCircle2 className="w-3 h-3" />
+              WhatsApp Sent
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 whitespace-nowrap">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
+              No Website Ready
+            </span>
+          )}
+        </td>
+        <td className="py-3.5 px-4 text-right space-x-2 whitespace-nowrap">
+          {showPitchButton && (
+            <a
+              href={waHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => {
+                if (!isSent) handleMarkWhatsappStatus(lead, "whatsapp_sent");
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition"
+              title="Step 1: Send link-free permission opener"
+            >
+              <FaWhatsapp className="w-3.5 h-3.5" />
+              Pitch on WhatsApp
+            </a>
+          )}
+          <a
+            href={waDemoHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold border transition ${
+              isSent
+                ? "bg-blue-600 hover:bg-blue-500 border-blue-500 text-white"
+                : "bg-slate-800/80 hover:bg-slate-700 border-slate-700 text-blue-300"
+            }`}
+            title="Step 2: Send demo link after prospect replies"
+          >
+            <Send className="w-3 h-3" />
+            Send Demo Link
+          </a>
+          <a
+            href={wa3DayHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={() => handleMarkWhatsappStatus(lead, "whatsapp_followup_sent")}
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold border transition ${
+              isFollowedUp
+                ? "bg-indigo-600/80 hover:bg-indigo-500 border-indigo-500 text-white"
+                : "bg-amber-600 hover:bg-amber-500 border-amber-500 text-white"
+            }`}
+            title="Step 3: Send 3-day follow-up reminder on WhatsApp"
+          >
+            <Clock className="w-3 h-3" />
+            Follow Up
+          </a>
+          {showSentDate && isFollowedUp && !isBreakupSent && (
+            <a
+              href={waBreakupHref}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => handleMarkWhatsappStatus(lead, "whatsapp_breakup_sent")}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 border border-indigo-500 text-white transition"
+              title="Step 4: Send polite closing nudge on WhatsApp"
+            >
+              <Send className="w-3 h-3" />
+              Final Nudge
+            </a>
+          )}
+          <button
+            onClick={() => handleMarkWhatsappStatus(lead, isSent ? "whatsapp_ready" : "whatsapp_sent")}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs border border-slate-700 transition"
+            title={isSent ? "Mark as Ready" : "Mark as Sent"}
+          >
+            {isSent ? "Reset" : "Mark Sent"}
+          </button>
+        </td>
+      </tr>
+    );
   };
 
   return (
@@ -1327,17 +1391,12 @@ export default function OutreachDashboard() {
                 } else if (activeTab === "emails") {
                   fetchLeads();
                   fetchDispatchStatus();
-                } else if (activeTab === "whatsapp") {
+                } else if (activeTab === "whatsapp" || activeTab === "whatsapp-followup") {
                   fetchWhatsappLeads();
                 } else if (activeTab === "followups") {
                   fetchLeads();
                   fetchWhatsappLeads();
                   fetchDispatchStatus();
-                } else if (activeTab === "pipeline") {
-                  fetchLeads();
-                  fetchWhatsappLeads();
-                  fetchTracking();
-                  fetchResponses();
                 } else if (activeTab === "analytics") {
                   fetchTracking();
                   fetchResponses();
@@ -1383,7 +1442,7 @@ export default function OutreachDashboard() {
                     onClick={() => handleSelectTab(tab.id)}
                     className={`flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-semibold border transition ${
                       isActive
-                        ? tab.id === "whatsapp"
+                        ? tab.id === "whatsapp" || tab.id === "whatsapp-followup"
                           ? "bg-emerald-950/60 border-emerald-600/60 text-white"
                           : "bg-blue-950/60 border-blue-600/60 text-white"
                         : "bg-slate-900/70 border-slate-800 text-slate-300 hover:bg-slate-800"
@@ -1392,7 +1451,7 @@ export default function OutreachDashboard() {
                     <span className="flex items-center gap-2">
                       <IconComp
                         className={`w-4 h-4 ${
-                          tab.id === "whatsapp"
+                          tab.id === "whatsapp" || tab.id === "whatsapp-followup"
                             ? "text-emerald-400"
                             : isActive
                             ? "text-blue-400"
@@ -1491,13 +1550,6 @@ export default function OutreachDashboard() {
                       </p>
                     </div>
                   </div>
-                  <button
-                    onClick={() => handleSelectTab("pipeline")}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white border border-slate-700 transition self-start sm:self-auto"
-                  >
-                    <Briefcase className="w-3.5 h-3.5 text-emerald-400" />
-                    Open Sales Pipeline
-                  </button>
                 </div>
                 <div className="divide-y divide-slate-800/70">
                   {hotLeads.slice(0, 6).map((hl) => {
@@ -1546,15 +1598,6 @@ export default function OutreachDashboard() {
                             >
                               <Send className="w-3 h-3" />
                               Send Follow-Up
-                            </button>
-                          )}
-                          {!hl.deal_stage && (
-                            <button
-                              onClick={() => handleUpdateDealStage(hl, "replied", 150000)}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition"
-                            >
-                              <Briefcase className="w-3 h-3 text-blue-400" />
-                              Move to Pipeline
                             </button>
                           )}
                         </div>
@@ -1616,7 +1659,7 @@ export default function OutreachDashboard() {
                 Email Outreach
               </h1>
               <p className="mt-1 text-sm text-slate-400">
-                Extract audited leads, dispatch email pitches, and manage your email prospect pipeline.
+                Extract audited leads, dispatch email pitches, and manage your email prospect queue.
               </p>
             </div>
 
@@ -2728,308 +2771,189 @@ export default function OutreachDashboard() {
           </div>
         )}
 
-        {/* TAB 4B: REVENUE PIPELINE & CLOSING PLAYBOOK */}
-        {activeTab === "pipeline" && (
-          <div className="space-y-8">
+        {/* TAB 3A: WHATSAPP FOLLOW UP (ALREADY SENT WHATSAPP CONTACTS) */}
+        {activeTab === "whatsapp-followup" && (
+          <div className="space-y-6">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-white flex items-center gap-2.5">
-                  <Briefcase className="w-7 h-7 text-emerald-400" />
-                  <span>Sales Pipeline &amp; Closing Playbook</span>
+                  <FaWhatsapp className="w-7 h-7 text-emerald-400" />
+                  <span>WhatsApp Follow Up</span>
                 </h1>
                 <p className="mt-1 text-sm text-slate-400">
-                  Track warm negotiations in Naira, close deals faster, and handle Nigerian buyer objections in one click.
+                  Contacts you have already sent messages to via WhatsApp. Search past contacts and follow up directly.
                 </p>
               </div>
-              {promotableProspects.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2">
-                  <select
-                    value={promoteLeadKey}
-                    onChange={(e) => setPromoteLeadKey(e.target.value)}
-                    className="py-2 px-3 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-emerald-500 max-w-xs"
-                  >
-                    <option value="">Select warm prospect to add...</option>
-                    {promotableProspects.map((item) => (
-                      <option key={item.key} value={item.key}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </select>
-                  <button
-                    onClick={() => {
-                      const chosen = promotableProspects.find((p) => p.key === promoteLeadKey);
-                      if (!chosen) return;
-                      handleUpdateDealStage(chosen.lead, "replied", 150000);
-                      setPromoteLeadKey("");
-                    }}
-                    disabled={!promoteLeadKey}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold transition"
-                  >
-                    <Plus className="w-3.5 h-3.5" />
-                    Add to Pipeline
-                  </button>
-                </div>
-              )}
+              <button
+                onClick={() => handleSelectTab("whatsapp")}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition self-start sm:self-auto"
+              >
+                <FaWhatsapp className="w-3.5 h-3.5 text-emerald-400" />
+                <span>Open WhatsApp Queue ({waReadyCount})</span>
+              </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-              <div className="bg-slate-900/80 border border-blue-500/30 rounded-xl p-5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-blue-400">
-                  Active Pipeline Value
-                </span>
-                <div className="text-2xl font-bold text-white mt-2">
-                  &#8358;{pipelineMetrics.activeValue.toLocaleString("en-NG")}
+              <div className="bg-slate-900/80 border border-emerald-500/30 rounded-xl p-5">
+                <div className="flex items-center justify-between text-slate-400 mb-1.5">
+                  <span className="text-xs font-semibold uppercase tracking-wider">Sent via WhatsApp</span>
+                  <FaWhatsapp className="w-4 h-4 text-emerald-400" />
                 </div>
-                <p className="text-xs text-slate-400 mt-1">{pipelineMetrics.activeDealsCount} active deals in progress</p>
-              </div>
-              <div className="bg-slate-900/80 border border-emerald-500/40 rounded-xl p-5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-emerald-400">
-                  Closed Won Revenue
-                </span>
-                <div className="text-2xl font-bold text-emerald-300 mt-2">
-                  &#8358;{pipelineMetrics.wonValue.toLocaleString("en-NG")}
-                </div>
-                <p className="text-xs text-slate-400 mt-1">{pipelineMetrics.wonCount} paid client conversions</p>
+                <div className="text-2xl font-bold text-emerald-300">{waSentCount}</div>
+                <p className="text-xs text-slate-400 mt-1">Total contacts messaged before</p>
               </div>
               <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-rose-400">
-                  Hot Intent Leads
-                </span>
-                <div className="text-2xl font-bold text-white mt-2">{hotLeads.length}</div>
-                <p className="text-xs text-slate-400 mt-1">Clicked demo or opened 2+ times</p>
+                <div className="flex items-center justify-between text-slate-400 mb-1.5">
+                  <span className="text-xs font-semibold uppercase tracking-wider">Awaiting Follow-Up</span>
+                  <Clock className="w-4 h-4 text-amber-400" />
+                </div>
+                <div className="text-2xl font-bold text-white">{waSentInitialCount}</div>
+                <p className="text-xs text-slate-400 mt-1">{waSentDue3DayCount} due 3+ days ago</p>
               </div>
               <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
-                <span className="text-xs font-semibold uppercase tracking-wider text-amber-400">
-                  Pending Follow-Ups &amp; Nudges
-                </span>
-                <div className="text-2xl font-bold text-white mt-2">{totalFollowUpDueCount + totalBreakupDueCount}</div>
-                <p className="text-xs text-slate-400 mt-1">Ready for instant WhatsApp or Email touch</p>
+                <div className="flex items-center justify-between text-slate-400 mb-1.5">
+                  <span className="text-xs font-semibold uppercase tracking-wider">Followed Up / Nudged</span>
+                  <CheckCircle2 className="w-4 h-4 text-indigo-400" />
+                </div>
+                <div className="text-2xl font-bold text-white">{waSentFollowedCount + waSentBreakupCount}</div>
+                <p className="text-xs text-slate-400 mt-1">
+                  {waSentFollowedCount} followed up &bull; {waSentBreakupCount} final nudge
+                </p>
+              </div>
+              <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+                <div className="flex items-center justify-between text-slate-400 mb-1.5">
+                  <span className="text-xs font-semibold uppercase tracking-wider">Showing Results</span>
+                  <Users className="w-4 h-4 text-blue-400" />
+                </div>
+                <div className="text-2xl font-bold text-white">{filteredWhatsappFollowUpLeads.length}</div>
+                <p className="text-xs text-slate-400 mt-1">Matching search &amp; filters</p>
               </div>
             </div>
 
-            <div className="bg-slate-900/60 border border-slate-800 rounded-xl overflow-hidden">
-              <div className="p-5 border-b border-slate-800 flex items-center justify-between">
+            <div className="bg-slate-900/60 border border-slate-800 rounded-xl overflow-hidden shadow-sm">
+              <div className="p-5 border-b border-slate-800 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
                 <div>
-                  <h2 className="text-lg font-bold text-white">Active Deal Tracker ({pipelineLeads.length})</h2>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-lg font-bold text-white flex items-center gap-2">
+                      <FaWhatsapp className="w-5 h-5 text-emerald-400" />
+                      <span>Sent WhatsApp Contacts ({filteredWhatsappFollowUpLeads.length})</span>
+                    </h2>
+                    {isLoadingWhatsapp && <Loader2 className="w-4 h-4 animate-spin text-emerald-400" />}
+                  </div>
                   <p className="text-xs text-slate-400 mt-0.5">
-                    Update deal stage and Naira project value live — changes persist automatically to MongoDB.
+                    Send their custom demo link once they reply, or send a 3-day follow-up and final nudge anytime.
                   </p>
                 </div>
+
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    onClick={handleDownloadCSV}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-950 hover:bg-slate-800 text-slate-200 text-xs font-semibold border border-slate-800 transition"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    Export CSV
+                  </button>
+
+                  <button
+                    onClick={fetchWhatsappLeads}
+                    disabled={isLoadingWhatsapp}
+                    className="p-2 bg-slate-950 border border-slate-800 hover:border-slate-700 rounded-lg text-slate-400 hover:text-white transition"
+                    title="Reload sent WhatsApp contacts"
+                  >
+                    <RotateCw className={`w-4 h-4 ${isLoadingWhatsapp ? "animate-spin text-emerald-400" : ""}`} />
+                  </button>
+
+                  <div className="relative">
+                    <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
+                    <input
+                      type="text"
+                      aria-label="Search sent WhatsApp contacts"
+                      placeholder="Search sent WhatsApp contacts..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-9 pr-8 py-1.5 bg-slate-950 border border-slate-800 rounded-lg text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-500 w-64 sm:w-72"
+                    />
+                    {searchTerm && (
+                      <button
+                        type="button"
+                        onClick={() => setSearchTerm("")}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                        aria-label="Clear search"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
+                    )}
+                  </div>
+
+                  <select
+                    value={waFollowUpStageFilter}
+                    onChange={(e) => setWaFollowUpStageFilter(e.target.value)}
+                    className="py-1.5 px-3 bg-slate-950 border border-slate-800 rounded-lg text-sm text-slate-300 focus:outline-none focus:border-emerald-500"
+                  >
+                    <option value="all">All Sent ({waSentCount})</option>
+                    <option value="initial">Initial Pitch Sent ({waSentInitialCount})</option>
+                    <option value="due">3+ Days Due ({waSentDue3DayCount})</option>
+                    <option value="followed">Followed Up ({waSentFollowedCount})</option>
+                    <option value="breakup">Final Nudge Sent ({waSentBreakupCount})</option>
+                  </select>
+
+                  <select
+                    value={selectedNiche}
+                    onChange={(e) => setSelectedNiche(e.target.value)}
+                    className="py-1.5 px-3 bg-slate-950 border border-slate-800 rounded-lg text-sm text-slate-300 focus:outline-none focus:border-emerald-500 capitalize"
+                  >
+                    {niches.map((n) => (
+                      <option key={n} value={n}>
+                        {n === "all" ? "All Niches" : n.replace("-", " ")}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
+
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-sm text-slate-300">
                   <thead className="bg-slate-950/70 text-slate-400 text-xs uppercase tracking-wider border-b border-slate-800">
                     <tr>
-                      <th className="py-3 px-4 font-semibold">Business &amp; Location</th>
-                      <th className="py-3 px-4 font-semibold">Channel</th>
-                      <th className="py-3 px-4 font-semibold">Deal Stage</th>
-                      <th className="py-3 px-4 font-semibold">Value (NGN)</th>
-                      <th className="py-3 px-4 font-semibold text-right">Quick Close Actions</th>
+                      <th className="py-3 px-4 font-semibold">Business &amp; WhatsApp Contact</th>
+                      <th className="py-3 px-4 font-semibold">Location</th>
+                      <th className="py-3 px-4 font-semibold">Niche</th>
+                      <th className="py-3 px-4 font-semibold">Sent Date</th>
+                      <th className="py-3 px-4 font-semibold">Demo Website</th>
+                      <th className="py-3 px-4 font-semibold">Status</th>
+                      <th className="py-3 px-4 font-semibold text-right">Follow-Up Actions</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800/60">
-                    {pipelineLeads.map((deal) => {
-                      const waPhone = formatNigerianWhatsApp(deal.whatsapp_digits || deal.whatsapp_number || deal.phone);
-                      const waDirectUrl = waPhone?.waDigits
-                        ? `https://wa.me/${waPhone.waDigits}?text=${encodeURIComponent(
-                            `Hello ${deal.business_name}, following up on your ${getPersonalizedDemoUrl(deal)} preview website. Ready to get this live for your ${deal.city || ""} team whenever you are!`
-                          )}`
-                        : "";
-                      return (
-                        <tr key={deal.pipelineKey} className="hover:bg-slate-800/40 transition">
-                          <td className="py-3.5 px-4">
-                            <div className="font-medium text-white">{deal.business_name}</div>
-                            <div className="text-xs text-slate-400 mt-0.5">
-                              {deal.city} • <span className="capitalize">{(deal.niche || "service").replace("-", " ")}</span>
-                            </div>
-                          </td>
-                          <td className="py-3.5 px-4 whitespace-nowrap">
-                            {deal.channel === "whatsapp" ? (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
-                                <FaWhatsapp className="w-3 h-3" />
-                                WhatsApp
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md text-xs font-semibold bg-blue-500/10 text-blue-300 border border-blue-500/20">
-                                <Mail className="w-3 h-3" />
-                                Email
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <select
-                              value={deal.deal_stage || "replied"}
-                              onChange={(e) => handleUpdateDealStage(deal, e.target.value, deal.deal_value, deal.deal_notes)}
-                              className="py-1.5 px-2.5 bg-slate-950 border border-slate-700 rounded-lg text-xs font-semibold text-white focus:outline-none focus:border-blue-500"
-                            >
-                              {DEAL_STAGES.map((st) => (
-                                <option key={st.id} value={st.id}>
-                                  {st.label}
-                                </option>
-                              ))}
-                            </select>
-                          </td>
-                          <td className="py-3.5 px-4">
-                            <div className="flex items-center gap-1.5">
-                              <span className="text-xs text-slate-400">&#8358;</span>
-                              <input
-                                type="number"
-                                step="10000"
-                                min="0"
-                                defaultValue={deal.deal_value || 150000}
-                                onBlur={(e) => {
-                                  const nextVal = Number(e.target.value || 0);
-                                  if (nextVal !== deal.deal_value) {
-                                    handleUpdateDealStage(deal, deal.deal_stage, nextVal, deal.deal_notes);
-                                  }
-                                }}
-                                className="w-28 py-1 px-2 bg-slate-950 border border-slate-800 rounded text-xs font-mono text-emerald-300 focus:outline-none focus:border-emerald-500"
-                              />
-                            </div>
-                          </td>
-                          <td className="py-3.5 px-4 text-right space-x-2 whitespace-nowrap">
-                            {waDirectUrl && (
-                              <a
-                                href={waDirectUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition"
-                              >
-                                <FaWhatsapp className="w-3.5 h-3.5" />
-                                WhatsApp
-                              </a>
-                            )}
-                            <button
-                              onClick={() => setSelectedPlaybookLeadKey(deal.pipelineKey)}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition"
-                            >
-                              <TrendingUp className="w-3.5 h-3.5 text-blue-400" />
-                              Use Playbook
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                    {pipelineLeads.length === 0 && (
+                    {filteredWhatsappFollowUpLeads.map((lead, index) =>
+                      renderWhatsappRow(lead, index, { showSentDate: true, showPitchButton: false })
+                    )}
+                    {filteredWhatsappFollowUpLeads.length === 0 && (
                       <tr>
-                        <td colSpan={5} className="py-10 text-center text-xs text-slate-500">
-                          No deals in your pipeline yet. Use &ldquo;Move to Pipeline&rdquo; on any Hot Lead or the selector above to start tracking revenue.
+                        <td colSpan={7} className="py-12 text-center text-xs text-slate-500 space-y-2">
+                          <p>
+                            {searchTerm || selectedNiche !== "all" || waFollowUpStageFilter !== "all"
+                              ? "No sent WhatsApp contacts match your current search or filters."
+                              : "No WhatsApp contacts marked as sent yet. Pitch contacts from the WhatsApp tab to track them here."}
+                          </p>
+                          {(searchTerm || selectedNiche !== "all" || waFollowUpStageFilter !== "all") && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setSearchTerm("");
+                                setSelectedNiche("all");
+                                setWaFollowUpStageFilter("all");
+                              }}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition"
+                            >
+                              Clear Filters
+                            </button>
+                          )}
                         </td>
                       </tr>
                     )}
                   </tbody>
                 </table>
-              </div>
-            </div>
-
-            {/* 1-Click Nigerian Objection & Closing Playbook */}
-            <div className="bg-slate-900/70 border border-slate-800 rounded-xl overflow-hidden">
-              <div className="p-5 border-b border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
-                <div>
-                  <h2 className="text-lg font-bold text-white">1-Click Nigerian Objection &amp; Closing Playbook</h2>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Pick a common prospect objection and send a calm, confident response personalized with their business name and custom demo link.
-                  </p>
-                </div>
-                <select
-                  value={selectedPlaybookLeadKey}
-                  onChange={(e) => setSelectedPlaybookLeadKey(e.target.value)}
-                  className="py-2 px-3 bg-slate-950 border border-slate-800 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-blue-500 max-w-xs"
-                >
-                  <option value="">
-                    Active Prospect: {activePlaybookLead.business_name} ({activePlaybookLead.city || "Nigeria"})
-                  </option>
-                  {pipelineLeads.map((p) => (
-                    <option key={p.pipelineKey} value={p.pipelineKey}>
-                      {p.business_name} ({p.city || "Nigeria"})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="p-5 grid grid-cols-1 lg:grid-cols-3 gap-6">
-                <div className="space-y-2">
-                  {OBJECTION_PLAYBOOK.map((item) => {
-                    const active = activeObjection?.id === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        onClick={() => setSelectedObjectionId(item.id)}
-                        className={`w-full text-left p-3 rounded-lg border transition ${
-                          active
-                            ? "bg-blue-950/60 border-blue-500/60 text-white"
-                            : "bg-slate-950/60 border-slate-800 text-slate-300 hover:bg-slate-800/60"
-                        }`}
-                      >
-                        <div className="text-xs font-bold">{item.label}</div>
-                        <div className="text-[11px] text-slate-400 mt-0.5 line-clamp-1">{item.prospectSays}</div>
-                      </button>
-                    );
-                  })}
-                </div>
-
-                {activeObjection && (() => {
-                  const formattedReply = formatObjectionReply(activeObjection.reply, activePlaybookLead);
-                  const playbookWaInfo = formatNigerianWhatsApp(
-                    activePlaybookLead.whatsapp_digits || activePlaybookLead.whatsapp_number || activePlaybookLead.phone
-                  );
-                  const playbookWaUrl = playbookWaInfo?.waDigits
-                    ? `https://wa.me/${playbookWaInfo.waDigits}?text=${encodeURIComponent(formattedReply)}`
-                    : "";
-                  return (
-                    <div className="lg:col-span-2 bg-slate-950/70 border border-slate-800 rounded-xl p-5 flex flex-col justify-between space-y-4">
-                      <div className="space-y-3">
-                        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
-                          <div>
-                            <span className="text-[11px] font-bold uppercase tracking-wider text-blue-400">
-                              Scenario: {activeObjection.label}
-                            </span>
-                            <p className="text-xs text-slate-400 mt-0.5 italic">{activeObjection.prospectSays}</p>
-                          </div>
-                          <span className="text-[11px] font-mono text-slate-400 bg-slate-900 px-2.5 py-1 rounded border border-slate-800">
-                            Personalized for: {activePlaybookLead.business_name}
-                          </span>
-                        </div>
-                        <pre className="whitespace-pre-wrap font-sans text-sm text-slate-200 leading-relaxed bg-slate-900/70 border border-slate-800/80 rounded-lg p-4">
-                          {formattedReply}
-                        </pre>
-                      </div>
-                      <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2">
-                        <button
-                          onClick={() => {
-                            navigator.clipboard.writeText(formattedReply);
-                            setCopiedPlaybookId(activeObjection.id);
-                            setTimeout(() => setCopiedPlaybookId(""), 2000);
-                          }}
-                          className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold border border-slate-700 transition"
-                        >
-                          {copiedPlaybookId === activeObjection.id ? (
-                            <>
-                              <Check className="w-3.5 h-3.5 text-emerald-400" />
-                              Copied Reply
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3.5 h-3.5" />
-                              Copy Script
-                            </>
-                          )}
-                        </button>
-                        {playbookWaUrl && (
-                          <a
-                            href={playbookWaUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition"
-                          >
-                            <FaWhatsapp className="w-4 h-4" />
-                            Send Directly on WhatsApp
-                          </a>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })()}
               </div>
             </div>
           </div>
@@ -3153,14 +3077,21 @@ export default function OutreachDashboard() {
                     <div className="text-2xl font-bold text-emerald-300">{waReadyCount}</div>
                     <p className="text-xs text-slate-400 mt-1">Businesses without a website</p>
                   </div>
-                  <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
+                  <button
+                    type="button"
+                    onClick={() => handleSelectTab("whatsapp-followup")}
+                    className="bg-slate-900/80 border border-slate-800 hover:border-emerald-600/50 rounded-xl p-5 text-left transition group"
+                    title="View and search all contacts you already messaged on WhatsApp"
+                  >
                     <div className="flex items-center justify-between text-slate-400 mb-1.5">
                       <span className="text-xs font-semibold uppercase tracking-wider">WhatsApp Sent</span>
                       <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                     </div>
                     <div className="text-2xl font-bold text-white">{waSentCount}</div>
-                    <p className="text-xs text-slate-400 mt-1">Pitched via WhatsApp queue</p>
-                  </div>
+                    <p className="text-xs text-emerald-400/90 group-hover:text-emerald-300 mt-1">
+                      Open WhatsApp Follow Up &rarr;
+                    </p>
+                  </button>
                   <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-5">
                     <div className="flex items-center justify-between text-slate-400 mb-1.5">
                       <span className="text-xs font-semibold uppercase tracking-wider">Showing Results</span>
@@ -3183,7 +3114,7 @@ export default function OutreachDashboard() {
                   <span>
                     {activeTab === "whatsapp"
                       ? `No-Website WhatsApp Contacts (${filteredWhatsappLeads.length})`
-                      : `Email Prospects Pipeline (${filteredLeads.length})`}
+                      : `Email Prospects (${filteredLeads.length})`}
                   </span>
                 </h3>
                 {(activeTab === "whatsapp" ? isLoadingWhatsapp : isLoadingLeads) && (
@@ -3281,127 +3212,9 @@ export default function OutreachDashboard() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-800/60">
-                  {filteredWhatsappLeads.map((lead, index) => {
-                    const isSent = lead.status === "whatsapp_sent" || lead.status === "whatsapp_followup_sent";
-                    const isFollowedUp = lead.status === "whatsapp_followup_sent";
-                    const waHref = buildWhatsAppPitchUrl(lead);
-                    const waDemoHref = buildWhatsAppFollowUpUrl(lead);
-                    const wa3DayHref = buildWhatsApp3DayFollowUpUrl(lead);
-
-                    return (
-                      <tr key={lead.id || lead.whatsapp_digits || index} className="hover:bg-slate-800/40 transition">
-                        <td className="py-3.5 px-4">
-                          <div className="font-medium text-white">{lead.business_name}</div>
-                          <div className="text-xs text-emerald-400 font-mono flex items-center gap-2 mt-0.5">
-                            <FaWhatsapp className="w-3.5 h-3.5 shrink-0" />
-                            <span>{lead.whatsapp_number}</span>
-                            <button
-                              onClick={() => handleCopy(lead.whatsapp_number, `wa-${lead.whatsapp_digits}`)}
-                              className="text-slate-400 hover:text-white transition"
-                              title="Copy phone number"
-                            >
-                              {copiedCmd === `wa-${lead.whatsapp_digits}` ? (
-                                <Check className="w-3 h-3 text-emerald-400" />
-                              ) : (
-                                <Copy className="w-3 h-3" />
-                              )}
-                            </button>
-                          </div>
-                        </td>
-                        <td className="py-3.5 px-4 text-slate-300 whitespace-nowrap">
-                          <span className="inline-flex items-center gap-1.5 text-xs text-slate-300">
-                            <MapPin className="w-3.5 h-3.5 text-slate-500" />
-                            {lead.city}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          <span className="px-2.5 py-1 rounded-md text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 capitalize whitespace-nowrap">
-                            {(lead.niche || "fashion").replace("-", " ")}
-                          </span>
-                        </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          <a
-                            href={getDemoUrl(lead)}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 hover:underline font-mono whitespace-nowrap"
-                          >
-                            {getDemoUrl(lead).replace("https://veltrixhub.ng", "")}
-                            <ExternalLink className="w-3 h-3 shrink-0" />
-                          </a>
-                        </td>
-                        <td className="py-3.5 px-4 whitespace-nowrap">
-                          {isFollowedUp ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-indigo-500/20 text-indigo-300 border border-indigo-500/40 whitespace-nowrap">
-                              <Clock className="w-3 h-3" />
-                              Follow-Up Sent
-                            </span>
-                          ) : isSent ? (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 whitespace-nowrap">
-                              <CheckCircle2 className="w-3 h-3" />
-                              WhatsApp Sent
-                            </span>
-                          ) : (
-                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 whitespace-nowrap">
-                              <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
-                              No Website Ready
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-3.5 px-4 text-right space-x-2 whitespace-nowrap">
-                          <a
-                            href={waHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={() => {
-                              if (!isSent) handleMarkWhatsappStatus(lead, "whatsapp_sent");
-                            }}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition"
-                            title="Step 1: Send link-free permission opener"
-                          >
-                            <FaWhatsapp className="w-3.5 h-3.5" />
-                            Pitch on WhatsApp
-                          </a>
-                          <a
-                            href={waDemoHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold border transition ${
-                              isSent
-                                ? "bg-blue-600 hover:bg-blue-500 border-blue-500 text-white"
-                                : "bg-slate-800/80 hover:bg-slate-700 border-slate-700 text-blue-300"
-                            }`}
-                            title="Step 2: Send demo link after prospect replies"
-                          >
-                            <Send className="w-3 h-3" />
-                            Send Demo Link
-                          </a>
-                          <a
-                            href={wa3DayHref}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={() => handleMarkWhatsappStatus(lead, "whatsapp_followup_sent")}
-                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded text-xs font-semibold border transition ${
-                              isFollowedUp
-                                ? "bg-indigo-600/80 hover:bg-indigo-500 border-indigo-500 text-white"
-                                : "bg-amber-600 hover:bg-amber-500 border-amber-500 text-white"
-                            }`}
-                            title="Step 3: Send 3-day follow-up reminder on WhatsApp"
-                          >
-                            <Clock className="w-3 h-3" />
-                            Follow Up
-                          </a>
-                          <button
-                            onClick={() => handleMarkWhatsappStatus(lead, isSent ? "whatsapp_ready" : "whatsapp_sent")}
-                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs border border-slate-700 transition"
-                            title={isSent ? "Mark as Ready" : "Mark as Sent"}
-                          >
-                            {isSent ? "Reset" : "Mark Sent"}
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                  {filteredWhatsappLeads.map((lead, index) =>
+                    renderWhatsappRow(lead, index, { showSentDate: false, showPitchButton: true })
+                  )}
                 </tbody>
               </table>
             </div>
