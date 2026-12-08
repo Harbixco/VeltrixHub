@@ -253,29 +253,29 @@ const runInit = () => {
      ========================================================================== */
   const baScenarios = {
     panel: {
-      before: '/electrical/assets/images/ba-panel-before.jpg',
-      after: '/electrical/assets/images/ba-panel-after.jpg',
+      before: 'https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=1000&q=85',
+      after: 'https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=1000&q=85',
       title: '200A Main Panel Heavy-Up & Whole-Home Surge Arrestor'
     },
     ev: {
-      before: '/electrical/assets/images/ba-ev-before.jpg',
-      after: '/electrical/assets/images/ba-ev-after.jpg',
-      title: 'Tesla Wall Connector Level 2 Dedicated EV Circuit'
+      before: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1000&q=85',
+      after: 'https://images.unsplash.com/photo-1509391365360-86929bf547a8?auto=format&fit=crop&w=1000&q=85',
+      title: 'Solar Inverter & Level 2 Dedicated EV Circuit'
     },
     conduit: {
-      before: '/electrical/assets/images/ba-conduit-before.jpg',
-      after: '/electrical/assets/images/ba-conduit-after.jpg',
+      before: 'https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=1000&q=85',
+      after: 'https://images.unsplash.com/photo-1581092335397-9583fe92d232?auto=format&fit=crop&w=1000&q=85',
       title: 'Commercial EMT Metallic Conduit & Three-Phase Distribution'
     },
     gen: {
-      before: '/electrical/assets/images/ba-gen-before.jpg',
-      after: '/electrical/assets/images/ba-gen-after.jpg',
-      title: 'Generac Automatic Standby Generator Installation'
+      before: 'https://images.unsplash.com/photo-1558449028-b53a39d100fc?auto=format&fit=crop&w=1000&q=85',
+      after: 'https://images.unsplash.com/photo-1509391365360-86929bf547a8?auto=format&fit=crop&w=1000&q=85',
+      title: 'Automatic Standby Generator & Inverter Installation'
     },
     light: {
-      before: '/electrical/assets/images/ba-light-before.jpg',
-      after: '/electrical/assets/images/ba-light-after.jpg',
-      title: 'Architectural Recessed LED Downlighting & Lutron Dimming'
+      before: 'https://images.unsplash.com/photo-1563770660941-20978e870e26?auto=format&fit=crop&w=1000&q=85',
+      after: 'https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=1000&q=85',
+      title: 'Architectural Recessed LED Downlighting & Smart Dimmers'
     }
   };
 
@@ -640,7 +640,7 @@ const runInit = () => {
           {/* Right Column Image Presentation */}
           <div className="hero-media reveal stagger-2">
             <div className="hero-image-wrapper">
-              <img src="/electrical/assets/images/elec-hero.jpg" alt="Veltrix Hub master electrician working inside electrical service panel" className="hero-image" loading="eager" />
+              <img src="https://images.unsplash.com/photo-1581092160607-ee22621dd758?auto=format&fit=crop&w=1200&q=85" alt="Veltrix Hub master electrical engineer working on service panel and solar inverter system in Lagos" className="hero-image" loading="eager" />
             </div>
           </div>
         </div>
@@ -718,7 +718,7 @@ const runInit = () => {
             <div className="services-grid-8">
               <article className="service-card reveal stagger-1">
                 <div className="service-image-box">
-                  <img src="/electrical/assets/images/service-panel.jpg" alt="200 Amp breaker panel replacement" className="service-image" loading="lazy" />
+                  <img src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=800&q=80" alt="200 Amp breaker panel replacement" className="service-image" loading="lazy" />
                   <span className="service-badge">Heavy Up</span>
                 </div>
                 <div className="service-content">
@@ -732,7 +732,7 @@ const runInit = () => {
 
               <article className="service-card reveal stagger-2">
                 <div className="service-image-box">
-                  <img src="/electrical/assets/images/service-ev.jpg" alt="EV level 2 home charging station" className="service-image" loading="lazy" />
+                  <img src="https://images.unsplash.com/photo-1509391365360-86929bf547a8?auto=format&fit=crop&w=800&q=80" alt="EV level 2 home charging station and solar inverter" className="service-image" loading="lazy" />
                   <span className="service-badge">EV Certified</span>
                 </div>
                 <div className="service-content">
@@ -746,7 +746,7 @@ const runInit = () => {
 
               <article className="service-card reveal stagger-3">
                 <div className="service-image-box">
-                  <img src="/electrical/assets/images/service-generator.jpg" alt="Whole-home standby generator system" className="service-image" loading="lazy" />
+                  <img src="https://images.unsplash.com/photo-1558449028-b53a39d100fc?auto=format&fit=crop&w=800&q=80" alt="Whole-home standby generator and inverter system" className="service-image" loading="lazy" />
                   <span className="service-badge">Power Defense</span>
                 </div>
                 <div className="service-content">
@@ -760,7 +760,7 @@ const runInit = () => {
 
               <article className="service-card reveal stagger-4">
                 <div className="service-image-box">
-                  <img src="/electrical/assets/images/service-rewire.jpg" alt="Knob and tube copper rewiring" className="service-image" loading="lazy" />
+                  <img src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=800&q=80" alt="Copper rewiring and circuit testing" className="service-image" loading="lazy" />
                   <span className="service-badge">Code Safety</span>
                 </div>
                 <div className="service-content">
@@ -783,11 +783,11 @@ const runInit = () => {
     <section className="section-padding" id="about" style={{"backgroundColor":"var(--color-bg-light)"}}>
       <div className="container">
         <div className="why-grid">
-          <div className="why-image-card reveal">
-            <img src="/electrical/assets/images/elec-about.jpg" alt="Veltrix Hub certified electrical technician checking voltage diagnostics" className="why-image" loading="lazy" />
-          </div>
-          <div className="reveal stagger-1">
-            <h2>Setting the Standard in American Electrical Contracting</h2>
+  <div className="why-image-card reveal">
+    <img src="https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=1000&q=85" alt="Veltrix Hub certified African electrical engineer checking voltage diagnostics" className="why-image" loading="lazy" />
+  </div>
+  <div className="reveal stagger-1">
+    <h2>Setting the Standard in Professional Electrical & Solar Contracting in Nigeria</h2>
             <p style={{"fontSize":"1.0625rem","marginBottom":"1.25rem"}}>
               Electricity powers modern life, but unsafe installations threaten lives and property. At Veltrix Hub, our licensed master electricians operate on a foundational promise: strict National Electrical Code (NEC) compliance, zero shortcut wiring, and uncompromising craftsmanship.
             </p>
@@ -981,7 +981,7 @@ const runInit = () => {
           {/* Service 1 */}
           <article className="service-card reveal stagger-1">
             <div className="service-image-box">
-              <img src="/electrical/assets/images/service-panel.jpg" alt="Main electrical panel upgrade" className="service-image" loading="lazy" />
+              <img src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=800&q=80" alt="Main electrical panel upgrade" className="service-image" loading="lazy" />
               <span className="service-badge">Service Panels</span>
             </div>
             <div className="service-content">
@@ -1008,7 +1008,7 @@ const runInit = () => {
           {/* Service 2 */}
           <article className="service-card reveal stagger-2">
             <div className="service-image-box">
-              <img src="/electrical/assets/images/service-ev.jpg" alt="Level 2 EV charger installation" className="service-image" loading="lazy" />
+              <img src="https://images.unsplash.com/photo-1509391365360-86929bf547a8?auto=format&fit=crop&w=800&q=80" alt="Level 2 EV charger installation and solar inverter" className="service-image" loading="lazy" />
               <span className="service-badge">EV Charging</span>
             </div>
             <div className="service-content">
@@ -1035,7 +1035,7 @@ const runInit = () => {
           {/* Service 3 */}
           <article className="service-card reveal stagger-3">
             <div className="service-image-box">
-              <img src="/electrical/assets/images/service-generator.jpg" alt="Whole-home standby generator" className="service-image" loading="lazy" />
+              <img src="https://images.unsplash.com/photo-1558449028-b53a39d100fc?auto=format&fit=crop&w=800&q=80" alt="Whole-home standby generator and inverter system" className="service-image" loading="lazy" />
               <span className="service-badge">Standby Power</span>
             </div>
             <div className="service-content">
@@ -1062,7 +1062,7 @@ const runInit = () => {
           {/* Service 4 */}
           <article className="service-card reveal stagger-4">
             <div className="service-image-box">
-              <img src="/electrical/assets/images/service-emergency.jpg" alt="24/7 Emergency electrical repairs" className="service-image" loading="lazy" />
+              <img src="https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=800&q=80" alt="24/7 Emergency electrical repairs" className="service-image" loading="lazy" />
               <span className="service-badge">24/7 Emergency</span>
             </div>
             <div className="service-content">
@@ -1089,7 +1089,7 @@ const runInit = () => {
           {/* Service 5 */}
           <article className="service-card reveal stagger-1">
             <div className="service-image-box">
-              <img src="/electrical/assets/images/service-commercial.jpg" alt="Commercial electrical contracting" className="service-image" loading="lazy" />
+              <img src="https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=800&q=80" alt="Commercial electrical contracting" className="service-image" loading="lazy" />
               <span className="service-badge">Commercial</span>
             </div>
             <div className="service-content">
@@ -1116,7 +1116,7 @@ const runInit = () => {
           {/* Service 6 */}
           <article className="service-card reveal stagger-2">
             <div className="service-image-box">
-              <img src="/electrical/assets/images/service-lighting.jpg" alt="Architectural and recessed LED lighting" className="service-image" loading="lazy" />
+              <img src="https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=800&q=80" alt="Architectural and recessed LED lighting" className="service-image" loading="lazy" />
               <span className="service-badge">Lighting</span>
             </div>
             <div className="service-content">
@@ -1143,7 +1143,7 @@ const runInit = () => {
           {/* Service 7 */}
           <article className="service-card reveal stagger-3">
             <div className="service-image-box">
-              <img src="/electrical/assets/images/service-surge.jpg" alt="Whole-home surge protection" className="service-image" loading="lazy" />
+              <img src="https://images.unsplash.com/photo-1563770660941-20978e870e26?auto=format&fit=crop&w=800&q=80" alt="Whole-home surge protection" className="service-image" loading="lazy" />
               <span className="service-badge">Surge Protection</span>
             </div>
             <div className="service-content">
@@ -1170,7 +1170,7 @@ const runInit = () => {
           {/* Service 8 */}
           <article className="service-card reveal stagger-4">
             <div className="service-image-box">
-              <img src="/electrical/assets/images/service-inspection.jpg" alt="Electrical safety inspection" className="service-image" loading="lazy" />
+              <img src="https://images.unsplash.com/photo-1581092795360-fdca949f0e39?auto=format&fit=crop&w=800&q=80" alt="Electrical safety inspection" className="service-image" loading="lazy" />
               <span className="service-badge">Inspections</span>
             </div>
             <div className="service-content">
@@ -1485,7 +1485,7 @@ const runInit = () => {
         <div className="gallery-grid reveal stagger-1">
           {/* Item 1 */}
           <div className="gallery-item" data-category="commercial">
-            <img src="/electrical/assets/images/gallery-commercialpanel.jpg" alt="Commercial three phase distribution switchgear" loading="lazy" />
+            <img src="https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=900&q=85" alt="Commercial three phase distribution switchgear" loading="lazy" />
             <div className="gallery-overlay">
               <h4>Three-Phase 480V Switchgear</h4>
               <span>Commercial Distribution</span>
@@ -1494,7 +1494,7 @@ const runInit = () => {
 
           {/* Item 2 */}
           <div className="gallery-item" data-category="ev">
-            <img src="/electrical/assets/images/gallery-teslacharger.jpg" alt="Tesla Wall Connector Level 2 charging station" loading="lazy" />
+            <img src="https://images.unsplash.com/photo-1509391365360-86929bf547a8?auto=format&fit=crop&w=900&q=85" alt="Tesla Wall Connector Level 2 charging station and solar" loading="lazy" />
             <div className="gallery-overlay">
               <h4>Tesla Gen 3 Wall Connector</h4>
               <span>60A Dedicated Circuit</span>
@@ -1503,7 +1503,7 @@ const runInit = () => {
 
           {/* Item 3 */}
           <div className="gallery-item" data-category="lighting">
-            <img src="/electrical/assets/images/gallery-recessedkitchen.jpg" alt="Kitchen recessed architectural LED pot lights" loading="lazy" />
+            <img src="https://images.unsplash.com/photo-1513506003901-1e6a229e2d15?auto=format&fit=crop&w=900&q=85" alt="Kitchen recessed architectural LED pot lights" loading="lazy" />
             <div className="gallery-overlay">
               <h4>Recessed Kitchen Downlighting</h4>
               <span>Lutron Smart Dimmers</span>
@@ -1512,7 +1512,7 @@ const runInit = () => {
 
           {/* Item 4 */}
           <div className="gallery-item" data-category="commercial">
-            <img src="/electrical/assets/images/gallery-conduitbending.jpg" alt="Industrial EMT conduit runs and junction boxes" loading="lazy" />
+            <img src="https://images.unsplash.com/photo-1581092335397-9583fe92d232?auto=format&fit=crop&w=900&q=85" alt="Industrial EMT conduit runs and junction boxes" loading="lazy" />
             <div className="gallery-overlay">
               <h4>Precision EMT Conduit Routing</h4>
               <span>Industrial Facility</span>
@@ -1521,7 +1521,7 @@ const runInit = () => {
 
           {/* Item 5 */}
           <div className="gallery-item" data-category="ev">
-            <img src="/electrical/assets/images/gallery-generacstandby.jpg" alt="Generac standby generator on concrete pad" loading="lazy" />
+            <img src="https://images.unsplash.com/photo-1558449028-b53a39d100fc?auto=format&fit=crop&w=900&q=85" alt="Whole-home standby generator on concrete pad" loading="lazy" />
             <div className="gallery-overlay">
               <h4>24kW Whole-Home Standby Generator</h4>
               <span>Automatic Transfer Switch</span>
@@ -1530,7 +1530,7 @@ const runInit = () => {
 
           {/* Item 6 */}
           <div className="gallery-item" data-category="panel">
-            <img src="/electrical/assets/images/gallery-smarthomepanel.jpg" alt="Smart home circuit breaker panel with energy monitoring" loading="lazy" />
+            <img src="https://images.unsplash.com/photo-1621905251189-08b45d6a269e?auto=format&fit=crop&w=900&q=85" alt="Smart home circuit breaker panel with energy monitoring" loading="lazy" />
             <div className="gallery-overlay">
               <h4>Smart Breaker Energy Monitoring</h4>
               <span>Leviton Smart Panel</span>
@@ -1539,7 +1539,7 @@ const runInit = () => {
 
           {/* Item 7 */}
           <div className="gallery-item" data-category="lighting">
-            <img src="/electrical/assets/images/gallery-outdoorlandscape.jpg" alt="Outdoor architectural facade and pathway lighting" loading="lazy" />
+            <img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=900&q=85" alt="Outdoor architectural facade and pathway lighting" loading="lazy" />
             <div className="gallery-overlay">
               <h4>Low-Voltage Architectural Landscape</h4>
               <span>Exterior Accent Lighting</span>
@@ -1548,7 +1548,7 @@ const runInit = () => {
 
           {/* Item 8 */}
           <div className="gallery-item" data-category="commercial">
-            <img src="/electrical/assets/images/gallery-warehousehighbay.jpg" alt="Commercial high-bay LED lighting retrofit" loading="lazy" />
+            <img src="https://images.unsplash.com/photo-1541888946425-d81bb19240f5?auto=format&fit=crop&w=900&q=85" alt="Commercial high-bay LED lighting retrofit" loading="lazy" />
             <div className="gallery-overlay">
               <h4>High-Bay Industrial LED Retrofit</h4>
               <span>70% Energy Reduction</span>
@@ -1588,11 +1588,11 @@ const runInit = () => {
     <section className="section-padding" id="about" style={{"backgroundColor":"var(--color-bg-light)"}}>
       <div className="container">
         <div className="why-grid">
-          <div className="why-image-card reveal">
-            <img src="/electrical/assets/images/elec-about.jpg" alt="Veltrix Hub certified electrical technician checking voltage diagnostics" className="why-image" loading="lazy" />
-          </div>
-          <div className="reveal stagger-1">
-            <h2>Setting the Standard in American Electrical Contracting</h2>
+  <div className="why-image-card reveal">
+    <img src="https://images.unsplash.com/photo-1531482615713-2afd69097998?auto=format&fit=crop&w=1000&q=85" alt="Veltrix Hub certified African electrical engineer checking voltage diagnostics" className="why-image" loading="lazy" />
+  </div>
+  <div className="reveal stagger-1">
+    <h2>Setting the Standard in Professional Electrical & Solar Contracting in Nigeria</h2>
             <p style={{"fontSize":"1.0625rem","marginBottom":"1.25rem"}}>
               Electricity powers modern life, but unsafe installations threaten lives and property. At Veltrix Hub, our licensed master electricians operate on a foundational promise: strict National Electrical Code (NEC) compliance, zero shortcut wiring, and uncompromising craftsmanship.
             </p>
@@ -1666,7 +1666,7 @@ const runInit = () => {
 
           {/* Feature Image */}
           <div className="why-image-card reveal stagger-2">
-            <img src="/electrical/assets/images/elec-why.jpg" alt="Master electrician tools and organized electrical testing equipment" className="why-image" loading="lazy" />
+            <img src="https://images.unsplash.com/photo-1581092335397-9583fe92d232?auto=format&fit=crop&w=1000&q=85" alt="Master electrical technician tools and organized testing equipment in Nigeria" className="why-image" loading="lazy" />
           </div>
         </div>
       </div>
