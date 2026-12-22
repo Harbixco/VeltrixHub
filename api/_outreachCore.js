@@ -177,12 +177,18 @@ const SKIP_EMAIL_DOMAINS = new Set([
   "wixpress.com",
   "sentry.io",
   "example.com",
+  "example.org",
+  "example.net",
   "domain.com",
   "yourdomain.com",
   "mysite.com",
   "email.com",
+  "company.com",
+  "sample.com",
+  "test.com",
   "website.com",
   "yoursite.com",
+  "placeholder.com",
   "wordpress.org",
   "wordpress.com",
   "wixsite.com",
@@ -214,13 +220,13 @@ const NICHE_LABELS = {
 
 /** All 36 Nigerian States + FCT Abuja with key commercial districts for sequential state-by-state prospecting. */
 export const NIGERIAN_STATES = [
-  { state: "Lagos", city: "Lagos", districts: ["Lekki", "Ikeja", "Victoria Island", "Yaba", "Surulere", "Ajah", "Ikoyi", "Maryland"] },
-  { state: "FCT Abuja", city: "Abuja", districts: ["Wuse", "Garki", "Maitama", "Jabi", "Gwarinpa", "Asokoro", "Utako"] },
-  { state: "Rivers", city: "Port Harcourt", districts: ["GRA", "Trans Amadi", "Peter Odili", "Rumuola"] },
-  { state: "Oyo", city: "Ibadan", districts: ["Bodija", "Ring Road", "Dugbe", "Oluyole", "Akobo"] },
-  { state: "Ogun", city: "Abeokuta", districts: ["Abeokuta", "Ota", "Sagamu", "Ijebu Ode", "Mowe"] },
-  { state: "Kano", city: "Kano", districts: ["Nassarawa GRA", "Sabon Gari", "Tarauni", "Bompai"] },
-  { state: "Enugu", city: "Enugu", districts: ["Independence Layout", "New Haven", "GRA", "Ogui"] },
+  { state: "Lagos", city: "Lagos", districts: ["Lekki", "Ikeja", "Victoria Island", "Yaba", "Surulere", "Ajah", "Ikoyi", "Maryland", "Opebi", "Gbagada", "Festac", "Ogba", "Isolo", "Magodo"] },
+  { state: "FCT Abuja", city: "Abuja", districts: ["Wuse", "Wuse II", "Garki", "Maitama", "Jabi", "Gwarinpa", "Asokoro", "Utako", "Central Business District", "Guzape"] },
+  { state: "Rivers", city: "Port Harcourt", districts: ["GRA", "Trans Amadi", "Peter Odili", "Rumuola", "Woji", "Rumuokoro", "D-Line"] },
+  { state: "Oyo", city: "Ibadan", districts: ["Bodija", "Ring Road", "Dugbe", "Oluyole", "Akobo", "Jericho", "Challenge"] },
+  { state: "Ogun", city: "Abeokuta", districts: ["Abeokuta", "Ota", "Sagamu", "Ijebu Ode", "Mowe", "Ibafo"] },
+  { state: "Kano", city: "Kano", districts: ["Nassarawa GRA", "Sabon Gari", "Tarauni", "Bompai", "Kano Municipal"] },
+  { state: "Enugu", city: "Enugu", districts: ["Independence Layout", "New Haven", "GRA", "Ogui", "Achara Layout"] },
   { state: "Anambra", city: "Awka", districts: ["Awka", "Onitsha", "Nnewi"] },
   { state: "Edo", city: "Benin City", districts: ["GRA", "Sapele Road", "Ugbowo", "Ring Road"] },
   { state: "Delta", city: "Asaba", districts: ["Asaba", "Warri", "Effurun"] },
@@ -417,7 +423,21 @@ export function cleanEmail(raw) {
     "yourdomain",
     "mysite",
     "your@email",
+    "your-name@",
+    "yourname@",
+    "you@company",
+    "you@email",
     "name@email",
+    "name@company",
+    "email@company",
+    "email@domain",
+    "info@domain",
+    "info@example",
+    "info@yoursite",
+    "user@domain",
+    "john@doe",
+    "johndoe@",
+    "janedoe@",
     "test@test",
     "user@website",
     "react",
@@ -462,6 +482,57 @@ export function cleanEmail(raw) {
   if (!regex.test(e)) return null;
 
   return e;
+}
+
+/** Decodes Cloudflare XOR hex-obfuscated email strings (`data-cfemail` or `/cdn-cgi/l/email-protection#...`). */
+export function decodeCfEmail(encodedHex = "") {
+  const hex = String(encodedHex || "").trim();
+  if (!/^[0-9a-f]{4,}$/i.test(hex)) return "";
+  try {
+    const key = parseInt(hex.slice(0, 2), 16);
+    let out = "";
+    for (let i = 2; i < hex.length; i += 2) {
+      out += String.fromCharCode(parseInt(hex.slice(i, i + 2), 16) ^ key);
+    }
+    return out;
+  } catch {
+    return "";
+  }
+}
+
+/** Extracts cleaned, non-placeholder business emails from HTML, including mailto links and Cloudflare-obfuscated emails. */
+export function extractEmailsFromHtml(html = "") {
+  if (!html || typeof html !== "string") return [];
+  const found = new Set();
+
+  for (const m of html.matchAll(/data-cfemail=["']([0-9a-f]{4,})["']/gi)) {
+    const clean = cleanEmail(decodeCfEmail(m[1]));
+    if (clean) found.add(clean);
+  }
+  for (const m of html.matchAll(/\/cdn-cgi\/l\/email-protection#([0-9a-f]{4,})/gi)) {
+    const clean = cleanEmail(decodeCfEmail(m[1]));
+    if (clean) found.add(clean);
+  }
+
+  const normalizedHtml = html
+    .replace(/&#0*64;|&#x0*40;|&commat;/gi, "@")
+    .replace(/&#0*46;|&#x0*2e;/gi, ".")
+    .replace(/\[\s*at\s*\]|\(\s*at\s*\)/gi, "@")
+    .replace(/\[\s*dot\s*\]|\(\s*dot\s*\)/gi, ".");
+
+  const mailtos = normalizedHtml.match(/mailto:([a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+)/gi) || [];
+  for (const m of mailtos) {
+    const clean = cleanEmail(m);
+    if (clean) found.add(clean);
+  }
+
+  const bareMatches = normalizedHtml.match(/[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+/g) || [];
+  for (const e of bareMatches) {
+    const clean = cleanEmail(e);
+    if (clean) found.add(clean);
+  }
+
+  return Array.from(found);
 }
 
 /** Identifies giant PLCs, multinationals, banks, and curated enterprise entries that do not fit SME website outreach. */

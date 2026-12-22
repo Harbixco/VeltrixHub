@@ -6,6 +6,7 @@ import fs from "fs";
 import path from "path";
 import {
   cleanEmail,
+  extractEmailsFromHtml,
   isSocialOrDirectoryUrl,
   isEnterpriseOrSkipLead,
   auditWebsiteHtml,
@@ -21,14 +22,27 @@ import {
 } from "./_outreachCore.js";
 
 const resolveMx = promisify(dns.resolveMx);
+const mxCache = new Map();
+
+function withTimeout(promise, ms, fallback = null) {
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(fallback), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
 
 async function isDomainDeliverable(email) {
   if (!email || !email.includes("@")) return false;
   const domain = email.split("@")[1].toLowerCase().trim();
+  if (mxCache.has(domain)) return mxCache.get(domain);
   try {
-    const mx = await resolveMx(domain).catch(() => null);
-    return Boolean(mx && Array.isArray(mx) && mx.length > 0);
+    const mx = await withTimeout(resolveMx(domain).catch(() => null), 1800, null);
+    const ok = Boolean(mx && Array.isArray(mx) && mx.length > 0);
+    mxCache.set(domain, ok);
+    return ok;
   } catch {
+    mxCache.set(domain, false);
     return false;
   }
 }
@@ -108,17 +122,50 @@ async function appendLog(db, message) {
   }
 }
 
+const BROWSER_UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
+
 function extractEmailsIntoSet(html, emailSet) {
-  if (!html) return;
-  const mailtos = html.match(/mailto:([a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+)/gi) || [];
-  for (const m of mailtos) {
-    const clean = cleanEmail(m);
-    if (clean) emailSet.add(clean);
+  for (const clean of extractEmailsFromHtml(html)) {
+    emailSet.add(clean);
   }
-  const matches = html.match(/[a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+/g) || [];
-  for (const e of matches) {
-    const clean = cleanEmail(e);
-    if (clean) emailSet.add(clean);
+}
+
+async function fetchHtmlWithFallback(targetUrl, timeoutMs = 2800) {
+  const tryFetch = async (urlToTry, ms) => {
+    const resp = await fetch(urlToTry, {
+      headers: {
+        "User-Agent": BROWSER_UA,
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+      },
+      redirect: "follow",
+      signal: AbortSignal.timeout(ms),
+    });
+    if (!resp.ok) {
+      return { ok: false, err: `HTTP ${resp.status}`, finalUrl: resp.url || urlToTry, html: "" };
+    }
+    const html = await resp.text();
+    return { ok: true, err: "", finalUrl: resp.url || urlToTry, html };
+  };
+
+  try {
+    return await tryFetch(targetUrl, timeoutMs);
+  } catch (err) {
+    // Retry alternate protocol quickly (many Nigerian SME domains lack valid SSL or vice versa)
+    const altUrl = /^https:\/\//i.test(targetUrl)
+      ? targetUrl.replace(/^https:\/\//i, "http://")
+      : /^http:\/\//i.test(targetUrl)
+        ? targetUrl.replace(/^http:\/\//i, "https://")
+        : "";
+    if (altUrl) {
+      try {
+        return await tryFetch(altUrl, 1900);
+      } catch {
+        // Return original failure reason
+      }
+    }
+    return { ok: false, err: err.message || "Timeout", finalUrl: targetUrl, html: "" };
   }
 }
 
@@ -134,24 +181,11 @@ async function auditAndScrapeWebsite(websiteUrl) {
     return { audit: { isQualified: false, reasons: [] }, emails: [] };
   }
 
-  let homepageHtml = "";
-  let homepageErr = "";
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 2200);
-    const resp = await fetch(websiteUrl, {
-      headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) VeltrixScraper/1.0" },
-      signal: controller.signal,
-    });
-    clearTimeout(timeout);
-    if (!resp.ok) {
-      homepageErr = `HTTP ${resp.status}`;
-    } else {
-      homepageHtml = await resp.text();
-      extractEmailsIntoSet(homepageHtml, emails);
-    }
-  } catch (err) {
-    homepageErr = err.message || "Timeout";
+  const homeRes = await fetchHtmlWithFallback(websiteUrl, 2900);
+  const homepageHtml = homeRes.html || "";
+  const homepageErr = homeRes.err || "";
+  if (homepageHtml) {
+    extractEmailsIntoSet(homepageHtml, emails);
   }
 
   const audit = auditWebsiteHtml(websiteUrl, homepageHtml, homepageErr);
@@ -159,25 +193,55 @@ async function auditAndScrapeWebsite(websiteUrl) {
     return { audit, emails: [] };
   }
 
-  const base = `${parsed.protocol}//${parsed.host}`;
+  let effectiveBase = `${parsed.protocol}//${parsed.host}`;
+  try {
+    const finalParsed = new URL(homeRes.finalUrl || websiteUrl);
+    effectiveBase = `${finalParsed.protocol}//${finalParsed.host}`;
+  } catch {
+    // Keep initial base
+  }
+
   if (emails.size === 0) {
-    await Promise.allSettled(
-      [`${base}/contact`, `${base}/contact-us`].map(async (u) => {
+    const subpageCandidates = new Set([
+      `${effectiveBase}/contact`,
+      `${effectiveBase}/contact-us`,
+      `${effectiveBase}/about`,
+      `${effectiveBase}/about-us`,
+    ]);
+
+    if (homepageHtml) {
+      for (const match of homepageHtml.matchAll(/href=["']([^"']*(?:contact|about|reach|enquir|connect)[^"']*)["']/gi)) {
         try {
-          const controller = new AbortController();
-          const timeout = setTimeout(() => controller.abort(), 1800);
-          const resp = await fetch(u, {
-            headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) VeltrixScraper/1.0" },
-            signal: controller.signal,
-          });
-          clearTimeout(timeout);
-          if (!resp.ok) return;
-          const html = await resp.text();
-          extractEmailsIntoSet(html, emails);
+          const abs = new URL(match[1], effectiveBase);
+          if (abs.origin === effectiveBase && !/\.(jpg|jpeg|png|webp|pdf|css|js)$/i.test(abs.pathname)) {
+            subpageCandidates.add(abs.toString());
+          }
         } catch {
-          // Ignore timeout
+          // Ignore malformed href
         }
-      })
+      }
+    }
+
+    await Promise.allSettled(
+      Array.from(subpageCandidates)
+        .slice(0, 4)
+        .map(async (u) => {
+          try {
+            const resp = await fetch(u, {
+              headers: {
+                "User-Agent": BROWSER_UA,
+                Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+              },
+              redirect: "follow",
+              signal: AbortSignal.timeout(2200),
+            });
+            if (!resp.ok) return;
+            const html = await resp.text();
+            extractEmailsIntoSet(html, emails);
+          } catch {
+            // Ignore timeout on subpage
+          }
+        })
     );
   }
 
@@ -295,20 +359,33 @@ export default async function handler(req, res) {
     try {
       const leadsMap = new Map();
       let cursorState = null;
+      let mongoConnected = false;
+      let exactPendingCount = null;
 
       // Read MongoDB FIRST so newest Nigerian leads appear at the top
       try {
         const db = await getDb();
+        mongoConnected = true;
         const nonNgRegexes = NON_NIGERIAN_CITIES.map((c) => new RegExp(`^${c}$`, "i"));
-        const mongoLeads = await db
-          .collection(LEADS_COLLECTION)
-          .find({
+        const [mongoLeads, countedPending, rawCursor] = await Promise.all([
+          db
+            .collection(LEADS_COLLECTION)
+            .find({
+              email: { $exists: true, $nin: ["", null] },
+              city: { $nin: nonNgRegexes },
+            })
+            .sort({ createdAt: -1 })
+            .limit(2500)
+            .toArray(),
+          db.collection(LEADS_COLLECTION).countDocuments({
             email: { $exists: true, $nin: ["", null] },
+            status: "pending",
+            is_deliverable: { $ne: false },
             city: { $nin: nonNgRegexes },
-          })
-          .sort({ createdAt: -1 })
-          .limit(1000)
-          .toArray();
+          }),
+          db.collection(STATE_COLLECTION).findOne({ _id: "extraction_cursor" }),
+        ]);
+        exactPendingCount = countedPending;
 
         for (const doc of mongoLeads) {
           const email = (doc.email || "").trim();
@@ -350,11 +427,13 @@ export default async function handler(req, res) {
           });
         }
 
-        const rawCursor = await db.collection(STATE_COLLECTION).findOne({ _id: "extraction_cursor" });
         const idx = rawCursor?.stateIndex || 0;
         const activeState = NIGERIAN_STATES[idx % NIGERIAN_STATES.length];
         cursorState = {
           stateIndex: idx % NIGERIAN_STATES.length,
+          nicheIndex: Number(rawCursor?.nicheIndex || 0),
+          districtIndex: Number(rawCursor?.districtIndex || 0),
+          keywordIndex: Number(rawCursor?.keywordIndex || 0),
           currentState: activeState.state,
           currentCity: activeState.city,
           totalStates: NIGERIAN_STATES.length,
@@ -364,19 +443,19 @@ export default async function handler(req, res) {
         console.warn("MongoDB read notice (fallback to CSV):", dbErr.message);
       }
 
-      // Merge any local CSV leads not yet in MongoDB (skipping any non-Nigerian rows)
-      if (fs.existsSync(CSV_PATH)) {
+      // Fallback to local CSV only when MongoDB is unavailable or empty (prevents stale CSV phantom pending counts)
+      if ((!mongoConnected || leadsMap.size === 0) && fs.existsSync(CSV_PATH)) {
         try {
           const csvContent = fs.readFileSync(CSV_PATH, "utf-8");
           const lines = csvContent.split("\n").map((l) => l.trim()).filter(Boolean);
           for (let i = 1; i < lines.length; i++) {
             const parts = parseCSVLine(lines[i]);
             if (parts.length >= 3) {
-              const email = parts[2]?.replace(/^"|"$/g, "").trim();
+              const cleaned = cleanEmail(parts[2]?.replace(/^"|"$/g, "").trim());
               const city = parts[4]?.replace(/^"|"$/g, "").trim() || "Lagos";
-              if (!email || !email.includes("@") || isForeignCity(city)) continue;
+              if (!cleaned || isForeignCity(city)) continue;
 
-              const lowEmail = email.toLowerCase();
+              const lowEmail = cleaned.toLowerCase();
               if (leadsMap.has(lowEmail)) continue;
 
               const niche = parts[3]?.replace(/^"|"$/g, "").trim() || "painting";
@@ -387,7 +466,7 @@ export default async function handler(req, res) {
                 id: `csv-${i}`,
                 business_name: parts[0]?.replace(/^"|"$/g, "").trim(),
                 contact_name: parts[1]?.replace(/^"|"$/g, "").trim() || "The Managing Director",
-                email: email,
+                email: cleaned,
                 niche: niche,
                 city: city,
                 state: city,
@@ -405,9 +484,14 @@ export default async function handler(req, res) {
       }
 
       const allLeads = Array.from(leadsMap.values());
+      const computedPendingCount =
+        exactPendingCount !== null
+          ? exactPendingCount
+          : allLeads.filter((l) => (l.status || "pending") === "pending").length;
       return res.status(200).json({
         success: true,
         count: allLeads.length,
+        pending_count: computedPendingCount,
         leads: allLeads,
         cursor: cursorState,
       });
@@ -487,8 +571,10 @@ export default async function handler(req, res) {
   const targetNiche = req.query.niche || req.body?.niche || null;
   const targetStateParam = req.query.state || req.body?.state || req.query.city || req.body?.city || null;
   const isDailyAuto = reqMode === "daily" || req.query.auto === "true";
+  const resetCursorRequested = req.query.reset_cursor === "true" || req.body?.reset_cursor === true;
   const startTime = Date.now();
-  const TIME_BUDGET_MS = 6200; // Leave generous buffer under Vercel's 10s limit so cursor always saves cleanly
+  const TIME_BUDGET_MS = 6400; // Stop starting new queries at 6.4s so audit + cursor save completes safely under Vercel 10s
+  const HARD_DEADLINE_MS = 8500;
 
   try {
     let db = null;
@@ -505,11 +591,12 @@ export default async function handler(req, res) {
       stateIndex: 0,
       nicheIndex: 0,
       districtIndex: 0,
+      keywordIndex: 0,
       completedStates: [],
       zeroHitQueriesInState: 0,
     };
 
-    if (db) {
+    if (db && !resetCursorRequested) {
       try {
         const savedCursor = await db.collection(STATE_COLLECTION).findOne({ _id: "extraction_cursor" });
         if (savedCursor) {
@@ -517,6 +604,7 @@ export default async function handler(req, res) {
             stateIndex: Number(savedCursor.stateIndex || 0) % NIGERIAN_STATES.length,
             nicheIndex: Number(savedCursor.nicheIndex || 0),
             districtIndex: Number(savedCursor.districtIndex || 0),
+            keywordIndex: Number(savedCursor.keywordIndex || 0),
             completedStates: Array.isArray(savedCursor.completedStates) ? savedCursor.completedStates : [],
             zeroHitQueriesInState: Number(savedCursor.zeroHitQueriesInState || 0),
           };
@@ -541,15 +629,14 @@ export default async function handler(req, res) {
       }
     }
 
-    if (fs.existsSync(CSV_PATH)) {
+    if (existingEmails.size === 0 && fs.existsSync(CSV_PATH)) {
       try {
         const csvContent = fs.readFileSync(CSV_PATH, "utf-8");
         const lines = csvContent.split("\n").filter(Boolean);
         for (let i = 1; i < lines.length; i++) {
           const parts = parseCSVLine(lines[i]);
-          if (parts[2] && parts[2].includes("@")) {
-            existingEmails.add(parts[2].replace(/^"|"$/g, "").trim().toLowerCase());
-          }
+          const ce = cleanEmail(parts[2]?.replace(/^"|"$/g, "").trim());
+          if (ce) existingEmails.add(ce);
         }
       } catch {
         // Ignore CSV error
@@ -574,62 +661,88 @@ export default async function handler(req, res) {
       );
       activeStateIndices = matchedIdx >= 0 ? [matchedIdx] : [cursor.stateIndex];
     } else {
-      // Rotate sequentially across ALL 37 Nigerian states starting from saved cursor
       for (let offset = 0; offset < NIGERIAN_STATES.length; offset++) {
         activeStateIndices.push((cursor.stateIndex + offset) % NIGERIAN_STATES.length);
       }
     }
 
-    let currentStateName = NIGERIAN_STATES[activeStateIndices[0]].state;
     const stateTransitions = [];
+    let fatalPlacesError = "";
 
-    for (const sIdx of activeStateIndices) {
-      if (newlyExtracted.length >= targetCount || Date.now() - startTime >= TIME_BUDGET_MS) break;
+    for (let stateLoopPos = 0; stateLoopPos < activeStateIndices.length; stateLoopPos++) {
+      if (newlyExtracted.length >= targetCount || Date.now() - startTime >= TIME_BUDGET_MS || fatalPlacesError) break;
 
+      const sIdx = activeStateIndices[stateLoopPos];
       const stateEntry = NIGERIAN_STATES[sIdx];
-      currentStateName = stateEntry.state;
       let stateExhausted = false;
-      let queriesRunInState = 0;
+      let timeBudgetHit = false;
       let hitsInState = 0;
+      const isInitialResumeState = !explicitStateRequested && stateLoopPos === 0;
+      const startNIdx = isInitialResumeState ? cursor.nicheIndex % nicheKeys.length : 0;
 
-      const startNicheOffset = !explicitStateRequested && sIdx === cursor.stateIndex ? cursor.nicheIndex % nicheKeys.length : 0;
-      const orderedNiches = [
-        ...nicheKeys.slice(startNicheOffset),
-        ...nicheKeys.slice(0, startNicheOffset),
-      ];
+      // In commercial multi-district hubs allow deep exploration before skipping; smaller states check at least 8 niche queries
+      const minZeroHitBeforeSkip = stateEntry.districts.length >= 4 ? 15 : 8;
 
-      for (let nPos = 0; nPos < orderedNiches.length; nPos++) {
-        if (newlyExtracted.length >= targetCount || Date.now() - startTime >= TIME_BUDGET_MS || stateExhausted) break;
+      for (let nIdx = startNIdx; nIdx < nicheKeys.length; nIdx++) {
+        if (newlyExtracted.length >= targetCount || stateExhausted || timeBudgetHit || fatalPlacesError) break;
+        if (Date.now() - startTime >= TIME_BUDGET_MS) {
+          timeBudgetHit = true;
+          break;
+        }
 
-        const nicheKey = orderedNiches[nPos];
+        const nicheKey = nicheKeys[nIdx];
         const nicheInfo = EXTRACTION_NICHES[nicheKey];
-        const startDistIdx =
-          !explicitStateRequested && sIdx === cursor.stateIndex && nPos === 0
-            ? cursor.districtIndex % stateEntry.districts.length
-            : 0;
+        const keywordsList = Array.isArray(nicheInfo.keywords) && nicheInfo.keywords.length > 0 ? nicheInfo.keywords : [nicheKey];
+        const startDIdx =
+          isInitialResumeState && nIdx === startNIdx ? cursor.districtIndex % stateEntry.districts.length : 0;
 
-        for (let dIdx = startDistIdx; dIdx < stateEntry.districts.length; dIdx++) {
-          if (newlyExtracted.length >= targetCount || Date.now() - startTime >= TIME_BUDGET_MS || stateExhausted) break;
+        for (let dIdx = startDIdx; dIdx < stateEntry.districts.length; dIdx++) {
+          if (newlyExtracted.length >= targetCount || stateExhausted || timeBudgetHit || fatalPlacesError) break;
+          if (Date.now() - startTime >= TIME_BUDGET_MS) {
+            timeBudgetHit = true;
+            break;
+          }
 
           const district = stateEntry.districts[dIdx];
-          const keyword = nicheInfo.keywords[0];
-          const queryText = `${keyword} in ${district}, ${stateEntry.city}, ${stateEntry.state} State, Nigeria`;
-          queriesRunInState++;
+          const startKIdx =
+            isInitialResumeState && nIdx === startNIdx && dIdx === startDIdx
+              ? cursor.keywordIndex % keywordsList.length
+              : 0;
 
-          try {
-            const placesResp = await fetch("https://places.googleapis.com/v1/places:searchText", {
-              method: "POST",
-              headers: {
-                "Content-Type": "application/json",
-                "X-Goog-Api-Key": GOOGLE_PLACES_KEY,
-                "X-Goog-FieldMask":
-                  "places.displayName,places.formattedAddress,places.nationalPhoneNumber,places.websiteUri,places.rating",
-              },
-              body: JSON.stringify({ textQuery: queryText }),
-              signal: AbortSignal.timeout(3500),
-            });
+          for (let kIdx = startKIdx; kIdx < keywordsList.length; kIdx++) {
+            if (newlyExtracted.length >= targetCount || stateExhausted || fatalPlacesError) break;
+            if (Date.now() - startTime >= TIME_BUDGET_MS) {
+              timeBudgetHit = true;
+              break;
+            }
 
-            if (placesResp.ok) {
+            const keyword = keywordsList[kIdx];
+            const queryText = `${keyword} in ${district}, ${stateEntry.city}, ${stateEntry.state} State, Nigeria`;
+
+            try {
+              const placesResp = await fetch("https://places.googleapis.com/v1/places:searchText", {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                  "X-Goog-Api-Key": GOOGLE_PLACES_KEY,
+                  "X-Goog-FieldMask":
+                    "places.displayName,places.formattedAddress,places.nationalPhoneNumber,places.websiteUri,places.rating",
+                },
+                body: JSON.stringify({ textQuery: queryText, pageSize: 20 }),
+                signal: AbortSignal.timeout(3500),
+              });
+
+              if (!placesResp.ok) {
+                const errBody = await placesResp.text().catch(() => "");
+                const errMsg = `HTTP ${placesResp.status} on Google Places (${errBody.slice(0, 120)})`;
+                console.warn("[GOOGLE PLACES ERROR]", errMsg);
+                await appendLog(db, `[GOOGLE PLACES ERROR] ${errMsg}`);
+                if (placesResp.status === 401 || placesResp.status === 403 || placesResp.status === 429) {
+                  fatalPlacesError = errMsg;
+                }
+                break;
+              }
+
               const placesData = await placesResp.json();
               const allNgPlaces = (placesData.places || []).filter((p) => {
                 const bizName = p.displayName?.text?.trim();
@@ -643,7 +756,8 @@ export default async function handler(req, res) {
                 );
               });
 
-              // Rule A: No-Website (or Social/Business.site only) -> Save to WhatsApp queue
+              // Rule A: No-Website (or Social/Business.site only) -> Save concurrently to WhatsApp queue
+              const waOps = [];
               for (const p of allNgPlaces) {
                 const website = (p.websiteUri || "").trim();
                 const hasRealSite = Boolean(website && !isSocialOrDirectoryUrl(website) && !/\.business\.site/i.test(website));
@@ -652,6 +766,8 @@ export default async function handler(req, res) {
                 if (!phoneInfo || existingWaDigits.has(phoneInfo.waDigits)) continue;
 
                 existingWaDigits.add(phoneInfo.waDigits);
+                if (!leadsCol) continue;
+
                 const bizName = p.displayName.text.trim();
                 const address = p.formattedAddress || "";
                 const locResolved = detectNigerianLocation(address, stateEntry);
@@ -681,34 +797,43 @@ export default async function handler(req, res) {
                   createdAt: nowIso,
                   updatedAt: nowIso,
                 };
-                if (leadsCol) {
-                  try {
-                    await leadsCol.updateOne(
-                      { whatsapp_digits: phoneInfo.waDigits },
-                      { $setOnInsert: waDoc },
-                      { upsert: true }
-                    );
-                  } catch {
-                    // Safe
-                  }
-                }
+                waOps.push(
+                  leadsCol.updateOne(
+                    { whatsapp_digits: phoneInfo.waDigits },
+                    { $setOnInsert: waDoc },
+                    { upsert: true }
+                  )
+                );
+              }
+              if (waOps.length > 0) {
+                await Promise.allSettled(waOps);
               }
 
-              // Rule B: Poor/Outdated Website -> Audit & scrape MX-verified emails for Email queue
-              const candidatePlaces = allNgPlaces.filter((p) => Boolean(p.websiteUri));
+              // Rule B: Existing Website -> Audit conversion gaps & scrape MX-verified business emails across ALL website candidates
+              const candidatePlaces = allNgPlaces.filter((p) => {
+                const w = (p.websiteUri || "").trim();
+                return Boolean(w && !isSocialOrDirectoryUrl(w));
+              });
 
-              // Audit & scrape candidates concurrently within budget
-              const audited = await Promise.all(
-                candidatePlaces.slice(0, 8).map(async (p) => {
-                  const website = p.websiteUri || "";
-                  const { audit, emails } = await auditAndScrapeWebsite(website);
-                  return { p, website, audit, emails };
-                })
-              );
+              const remainingAuditWindowMs = Math.max(1800, startTime + HARD_DEADLINE_MS - Date.now() - 800);
+              const audited =
+                candidatePlaces.length > 0
+                  ? await withTimeout(
+                      Promise.all(
+                        candidatePlaces.slice(0, 20).map(async (p) => {
+                          const website = p.websiteUri || "";
+                          const { audit, emails } = await auditAndScrapeWebsite(website);
+                          return { p, website, audit, emails };
+                        })
+                      ),
+                      remainingAuditWindowMs,
+                      []
+                    )
+                  : [];
 
               let queryHits = 0;
-              for (const item of audited) {
-                if (newlyExtracted.length >= targetCount || Date.now() - startTime >= TIME_BUDGET_MS + 1500) break;
+              for (const item of audited || []) {
+                if (newlyExtracted.length >= targetCount || Date.now() - startTime >= HARD_DEADLINE_MS) break;
                 if (!item.audit.isQualified || item.emails.length === 0) continue;
 
                 const bizName = item.p.displayName.text.trim();
@@ -719,6 +844,7 @@ export default async function handler(req, res) {
 
                 let primaryEmail = null;
                 for (const candidate of freshEmails) {
+                  if (Date.now() - startTime >= HARD_DEADLINE_MS) break;
                   if (isEnterpriseOrSkipLead(bizName, candidate, item.website, "Google Places")) continue;
                   if (await isDomainDeliverable(candidate)) {
                     primaryEmail = candidate;
@@ -791,85 +917,77 @@ export default async function handler(req, res) {
                 }
               }
 
-              // Advance cursor coordinates
+              // Advance cursor strictly AFTER finishing this query (keyword -> district -> niche -> state)
               if (!explicitStateRequested) {
-                cursor.stateIndex = sIdx;
-                cursor.districtIndex = dIdx + 1;
-                if (cursor.districtIndex >= stateEntry.districts.length) {
-                  cursor.districtIndex = 0;
-                  const nextNichePos = allNicheKeys.indexOf(nicheKey) + 1;
-                  if (nextNichePos >= allNicheKeys.length) {
-                    const nextIdx = (sIdx + 1) % NIGERIAN_STATES.length;
-                    const nextState = NIGERIAN_STATES[nextIdx];
-                    if (!cursor.completedStates.includes(stateEntry.state)) {
-                      cursor.completedStates.push(stateEntry.state);
-                    }
-                    cursor.stateIndex = nextIdx;
-                    cursor.nicheIndex = 0;
-                    cursor.zeroHitQueriesInState = 0;
-                    stateTransitions.push(`${stateEntry.state} -> ${nextState.state}`);
-                    await appendLog(db, `[NIGERIA STATE ROTATION] Completed all niches in ${stateEntry.state}; advancing to ${nextState.state} State.`);
-                    stateExhausted = true;
-                  } else {
-                    cursor.nicheIndex = nextNichePos;
-                  }
+                if (queryHits === 0) {
+                  cursor.zeroHitQueriesInState = (cursor.zeroHitQueriesInState || 0) + 1;
+                } else {
+                  cursor.zeroHitQueriesInState = 0;
                 }
-                if (!stateExhausted) {
-                  if (queryHits === 0) {
-                    cursor.zeroHitQueriesInState = (cursor.zeroHitQueriesInState || 0) + 1;
-                  } else {
-                    cursor.zeroHitQueriesInState = 0;
+
+                if (cursor.zeroHitQueriesInState >= minZeroHitBeforeSkip && hitsInState === 0) {
+                  const nextIdx = (sIdx + 1) % NIGERIAN_STATES.length;
+                  const nextState = NIGERIAN_STATES[nextIdx];
+                  if (!cursor.completedStates.includes(stateEntry.state)) {
+                    cursor.completedStates.push(stateEntry.state);
                   }
+                  cursor.stateIndex = nextIdx;
+                  cursor.nicheIndex = 0;
+                  cursor.districtIndex = 0;
+                  cursor.keywordIndex = 0;
+                  cursor.zeroHitQueriesInState = 0;
+                  stateTransitions.push(`${stateEntry.state} -> ${nextState.state}`);
+                  await appendLog(db, `[NIGERIA STATE ROTATION] ${stateEntry.state} exhausted after deep query scan; advancing to ${nextState.state} State.`);
+                  stateExhausted = true;
+                } else if (kIdx + 1 < keywordsList.length) {
+                  cursor.stateIndex = sIdx;
+                  cursor.nicheIndex = nIdx;
+                  cursor.districtIndex = dIdx;
+                  cursor.keywordIndex = kIdx + 1;
+                } else if (dIdx + 1 < stateEntry.districts.length) {
+                  cursor.stateIndex = sIdx;
+                  cursor.nicheIndex = nIdx;
+                  cursor.districtIndex = dIdx + 1;
+                  cursor.keywordIndex = 0;
+                } else if (nIdx + 1 < nicheKeys.length) {
+                  cursor.stateIndex = sIdx;
+                  cursor.nicheIndex = nIdx + 1;
+                  cursor.districtIndex = 0;
+                  cursor.keywordIndex = 0;
+                } else {
+                  // Finished all keywords x districts x niches for this state!
+                  const nextIdx = (sIdx + 1) % NIGERIAN_STATES.length;
+                  const nextState = NIGERIAN_STATES[nextIdx];
+                  if (!cursor.completedStates.includes(stateEntry.state)) {
+                    cursor.completedStates.push(stateEntry.state);
+                  }
+                  cursor.stateIndex = nextIdx;
+                  cursor.nicheIndex = 0;
+                  cursor.districtIndex = 0;
+                  cursor.keywordIndex = 0;
+                  cursor.zeroHitQueriesInState = 0;
+                  stateTransitions.push(`${stateEntry.state} -> ${nextState.state}`);
+                  await appendLog(db, `[NIGERIA STATE ROTATION] Completed all niches/keywords in ${stateEntry.state}; advancing to ${nextState.state} State.`);
+                  stateExhausted = true;
                 }
               }
+            } catch (err) {
+              console.warn("Query error for", queryText, err.message);
             }
-          } catch (err) {
-            console.warn("Query error for", queryText, err.message);
-          }
-
-          // If a state has yielded zero fresh leads across 3+ consecutive district queries, advance to the next Nigerian state
-          if (!explicitStateRequested && cursor.zeroHitQueriesInState >= 3 && hitsInState === 0) {
-            const nextIdx = (sIdx + 1) % NIGERIAN_STATES.length;
-            const nextState = NIGERIAN_STATES[nextIdx];
-            if (!cursor.completedStates.includes(stateEntry.state)) {
-              cursor.completedStates.push(stateEntry.state);
-            }
-            cursor.stateIndex = nextIdx;
-            cursor.districtIndex = 0;
-            cursor.nicheIndex = 0;
-            cursor.zeroHitQueriesInState = 0;
-            stateTransitions.push(`${stateEntry.state} -> ${nextState.state}`);
-            await appendLog(db, `[NIGERIA STATE ROTATION] ${stateEntry.state} exhausted; advancing to ${nextState.state} State.`);
-            stateExhausted = true;
           }
         }
-      }
-
-      // Also advance state cursor if all districts/niches for that state completed cleanly
-      if (!explicitStateRequested && !stateExhausted && queriesRunInState > 0 && newlyExtracted.length < targetCount && Date.now() - startTime < TIME_BUDGET_MS) {
-        const nextIdx = (sIdx + 1) % NIGERIAN_STATES.length;
-        const nextState = NIGERIAN_STATES[nextIdx];
-        if (!cursor.completedStates.includes(stateEntry.state)) {
-          cursor.completedStates.push(stateEntry.state);
-        }
-        cursor.stateIndex = nextIdx;
-        cursor.districtIndex = 0;
-        cursor.nicheIndex = 0;
-        cursor.zeroHitQueriesInState = 0;
-        stateTransitions.push(`${stateEntry.state} -> ${nextState.state}`);
-        await appendLog(db, `[NIGERIA STATE ROTATION] Completed scan of ${stateEntry.state}; advancing to ${nextState.state} State.`);
       }
     }
 
     // Save updated Nigerian state cursor to MongoDB
-    if (db && !explicitStateRequested) {
+    if (db && (!explicitStateRequested || resetCursorRequested)) {
       try {
         await db.collection(STATE_COLLECTION).updateOne(
           { _id: "extraction_cursor" },
           {
             $set: {
               ...cursor,
-              lastStateName: NIGERIAN_STATES[cursor.stateIndex].state,
+              lastStateName: NIGERIAN_STATES[cursor.stateIndex % NIGERIAN_STATES.length].state,
               lastUpdated: new Date().toISOString(),
             },
           },
@@ -888,6 +1006,19 @@ export default async function handler(req, res) {
       );
     }
 
+    if (fatalPlacesError && newlyExtracted.length === 0) {
+      return res.status(502).json({
+        success: false,
+        added_count: 0,
+        error: fatalPlacesError,
+        currentState: activeStateObj.state,
+        currentCity: activeStateObj.city,
+        stateIndex: cursor.stateIndex,
+        totalStates: NIGERIAN_STATES.length,
+        completedStates: cursor.completedStates,
+      });
+    }
+
     return res.status(200).json({
       success: true,
       added_count: newlyExtracted.length,
@@ -895,6 +1026,9 @@ export default async function handler(req, res) {
       currentState: activeStateObj.state,
       currentCity: activeStateObj.city,
       stateIndex: cursor.stateIndex,
+      nicheIndex: cursor.nicheIndex,
+      districtIndex: cursor.districtIndex,
+      keywordIndex: cursor.keywordIndex,
       totalStates: NIGERIAN_STATES.length,
       completedStates: cursor.completedStates,
       stateTransitions,

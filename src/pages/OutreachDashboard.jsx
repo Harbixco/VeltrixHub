@@ -779,7 +779,7 @@ export default function OutreachDashboard() {
           zeroHitBatches++;
         }
 
-        if (zeroHitBatches >= 4) {
+        if (zeroHitBatches >= 8) {
           break;
         }
       }

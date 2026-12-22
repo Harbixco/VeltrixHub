@@ -5,7 +5,7 @@
       "schedule": "0 6 * * *"
     },
     {
-      "path": "/api/dispatch?mode=send&batchSize=5",
+      "path": "/api/dispatch?mode=send&batchSize=3&source=cron",
       "schedule": "0 13 * * *"
     }
   ],

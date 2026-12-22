@@ -21,6 +21,14 @@ const NON_NG_REGEXES = NON_NIGERIAN_CITIES.map((c) => new RegExp(`^${c}$`, "i"))
 
 const resolveMx = promisify(dns.resolveMx);
 
+function withTimeout(promise, ms, fallback = null) {
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => resolve(fallback), ms);
+  });
+  return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
 // Real-Time DNS MX Verification Shield to Prevent Bounces
 const mxCache = new Map();
 async function verifyDomainMx(email) {
@@ -33,7 +41,10 @@ async function verifyDomainMx(email) {
   }
 
   try {
-    const mx = await resolveMx(domain).catch(() => null);
+    const mx = await withTimeout(resolveMx(domain).catch(() => null), 2000, "TIMEOUT");
+    if (mx === "TIMEOUT") {
+      return { valid: false, domain, temporary: true, reason: `DNS MX lookup timed out for ${domain}` };
+    }
     if (mx && Array.isArray(mx) && mx.length > 0) {
       const res = { valid: true, domain, mxHost: mx[0].exchange };
       mxCache.set(domain, res);
@@ -111,6 +122,9 @@ function getTransporter(senderEmail) {
       host: "smtp.zoho.com",
       port: 465,
       secure: true,
+      connectionTimeout: 6500,
+      greetingTimeout: 6500,
+      socketTimeout: 9000,
       auth: {
         user: senderEmail,
         pass: ZOHO_PASSWORD,
@@ -174,13 +188,34 @@ async function calculateProgress(db) {
   let sentToday = 0;
 
   const todayPrefix = new Date().toISOString().split("T")[0]; // YYYY-MM-DD
+  const sentTodayBySender = Object.fromEntries(SENDERS.map((s) => [s.email, 0]));
 
-  // 1. Check MongoDB Nigerian leads
+  // 1. Check MongoDB Nigerian leads using lightweight projection
   if (db) {
     try {
       const allLeads = await db
         .collection(LEADS_COLLECTION)
-        .find({ city: { $nin: NON_NG_REGEXES } })
+        .find(
+          { city: { $nin: NON_NG_REGEXES } },
+          {
+            projection: {
+              status: 1,
+              email: 1,
+              sent_at: 1,
+              first_sent_at: 1,
+              followup_sent_at: 1,
+              breakup_sent_at: 1,
+              last_email_at: 1,
+              whatsapp_sent_at: 1,
+              whatsapp_followup_sent_at: 1,
+              updatedAt: 1,
+              is_deliverable: 1,
+              business_name: 1,
+              businessName: 1,
+              sent_by: 1,
+            },
+          }
+        )
         .toArray();
 
       for (const lead of allLeads) {
@@ -196,7 +231,15 @@ async function calculateProgress(db) {
           }
           continue;
         }
-        if (st === "invalid_domain" || st === "invalid_format" || st === "skipped_enterprise" || st === "skipped_duplicate" || st === "skipped_foreign" || lead.is_deliverable === false) {
+        if (
+          st === "invalid_domain" ||
+          st === "invalid_format" ||
+          st === "skipped_enterprise" ||
+          st === "skipped_duplicate" ||
+          st === "skipped_foreign" ||
+          st === "skipped_has_website" ||
+          lead.is_deliverable === false
+        ) {
           invalidDomains++;
           continue;
         }
@@ -204,25 +247,43 @@ async function calculateProgress(db) {
         if (st === "sent" || st === "followup_sent" || st === "breakup_sent" || st === "replied") {
           sent++;
           const sentAt = lead.sent_at || "";
-          if (sentAt.startsWith(todayPrefix)) {
+          const followAt = lead.followup_sent_at || "";
+          const breakupAt = lead.breakup_sent_at || "";
+          const lastAt = lead.last_email_at || "";
+
+          const dispatchedToday = [sentAt, followAt, breakupAt, lastAt].some((ts) =>
+            String(ts || "").startsWith(todayPrefix)
+          );
+          if (dispatchedToday) {
             sentToday++;
+            const senderAddr = String(lead.sent_by || "").toLowerCase().trim();
+            if (Object.prototype.hasOwnProperty.call(sentTodayBySender, senderAddr)) {
+              sentTodayBySender[senderAddr]++;
+            }
           }
+
           if (sentAt) {
             const elapsed = getFollowUpElapsedInfo(sentAt, 3);
             if (elapsed.isDue && st === "sent" && cleanEmail(lead.email)) {
               followUpDue++;
             }
             if (st === "followup_sent" && cleanEmail(lead.email)) {
-              const breakupElapsed = getFollowUpElapsedInfo(lead.followup_sent_at || sentAt, 4);
+              const breakupElapsed = getFollowUpElapsedInfo(followAt || sentAt, 4);
               if (breakupElapsed.isDue) breakupDue++;
             }
-            if (elapsed.timestampMs > lastSentTime) {
-              lastSentTime = elapsed.timestampMs;
+            const activityMs = Math.max(
+              elapsed.timestampMs,
+              getFollowUpElapsedInfo(followAt, 0).timestampMs,
+              getFollowUpElapsedInfo(breakupAt, 0).timestampMs,
+              getFollowUpElapsedInfo(lastAt, 0).timestampMs
+            );
+            if (activityMs > lastSentTime) {
+              lastSentTime = activityMs;
               lastSentLead = {
                 business_name: lead.business_name || lead.businessName,
                 email: lead.email,
                 sent_by: lead.sent_by,
-                sent_at: lead.sent_at,
+                sent_at: lastAt || breakupAt || followAt || lead.sent_at,
               };
             }
           }
@@ -252,6 +313,7 @@ async function calculateProgress(db) {
     whatsappBreakupDue,
     percent,
     sentToday,
+    sentTodayBySender,
     lastSentLead,
   };
 }
@@ -294,7 +356,9 @@ export default async function handler(req, res) {
       }
     }
 
-    const isRunning = Boolean(stateDoc?.isRunning);
+    const lastActivityMs = stateDoc?.lastActivity ? new Date(stateDoc.lastActivity).getTime() : 0;
+    const isStaleRunning = lastActivityMs > 0 && Date.now() - lastActivityMs > 90000;
+    const isRunning = Boolean(stateDoc?.isRunning) && !isStaleRunning;
     const lastLogs = stateDoc?.logs || [
       "Engine Standby: 3 Zoho Mailboxes Ready (Kayode, Christopher, William)",
       `Total Leads in Database: ${progress.total} | Sent: ${progress.sent} | Pending: ${progress.pending}`,
@@ -532,14 +596,74 @@ export default async function handler(req, res) {
     });
   }
 
-  // 5. LIVE SEND / FOLLOW-UP DISPATCH BATCH
-  // Dispatches a batch (default: 3 leads per HTTP invocation to keep response well within Vercel's 10-15s limit)
-  const batchSize = Math.min(parseInt(req.body?.batchSize || req.query?.batchSize || "3", 10), 5);
+  // 5. LIVE SEND / FOLLOW-UP / BREAKUP DISPATCH BATCH
+  // Dispatches up to 3 leads concurrently (1 per Zoho mailbox) to keep response ~2-3s, well within Vercel's 10s limit
+  const requestedBatchSize = parseInt(req.body?.batchSize || req.query?.batchSize || "3", 10);
+  const batchSize = Math.min(Math.max(Number.isNaN(requestedBatchSize) ? 3 : requestedBatchSize, 1), SENDERS.length);
+  const candidateFetchLimit = Math.min(batchSize * 3, 12);
   const targetNiche = req.body?.niche || null;
+  const isCronSource = req.query?.source === "cron" || req.body?.source === "cron";
 
   try {
     if (!db) {
       throw new Error("Database connection is currently unavailable.");
+    }
+
+    // Check today's total sent count & per-sender distribution across ALL outbound email modes (initial + follow-up + breakup)
+    const todayPrefix = new Date().toISOString().split("T")[0];
+    const todaysDispatchedDocs = await db
+      .collection(LEADS_COLLECTION)
+      .find(
+        {
+          status: { $in: ["sent", "followup_sent", "breakup_sent", "replied"] },
+          $or: [
+            { sent_at: { $regex: `^${todayPrefix}` } },
+            { followup_sent_at: { $regex: `^${todayPrefix}` } },
+            { breakup_sent_at: { $regex: `^${todayPrefix}` } },
+            { last_email_at: { $regex: `^${todayPrefix}` } },
+          ],
+        },
+        { projection: { sent_by: 1 } }
+      )
+      .toArray();
+
+    const sentTodayCount = todaysDispatchedDocs.length;
+    const senderCountsToday = Object.fromEntries(SENDERS.map((s) => [s.email, 0]));
+    for (const d of todaysDispatchedDocs) {
+      const sb = String(d.sent_by || "").toLowerCase().trim();
+      if (Object.prototype.hasOwnProperty.call(senderCountsToday, sb)) {
+        senderCountsToday[sb]++;
+      }
+    }
+
+    const availableSenders = SENDERS
+      .filter((s) => (senderCountsToday[s.email] || 0) < s.dailyLimit)
+      .sort((a, b) => (senderCountsToday[a.email] || 0) - (senderCountsToday[b.email] || 0));
+
+    if (sentTodayCount >= TOTAL_DAILY_LIMIT || availableSenders.length === 0) {
+      await db.collection(STATE_COLLECTION).updateOne(
+        { _id: "current_state" },
+        {
+          $set: {
+            isRunning: false,
+            statusDetail: `Daily safety limit reached (${sentTodayCount}/${TOTAL_DAILY_LIMIT} emails sent today across 3 Zoho mailboxes). Engine resting until tomorrow.`,
+            lastActivity: new Date(),
+          },
+        },
+        { upsert: true }
+      );
+      await appendLog(
+        db,
+        `Daily safety ceiling reached (${sentTodayCount}/${TOTAL_DAILY_LIMIT} sent today). Pausing to preserve sender reputation.`
+      );
+      const progress = await calculateProgress(db);
+      return res.status(200).json({
+        success: true,
+        isRunning: false,
+        isDailyLimitReached: true,
+        message: `Daily safety limit of ${TOTAL_DAILY_LIMIT} emails has been reached for today.`,
+        progress,
+      });
     }
 
     // Set engine state to RUNNING in MongoDB
@@ -549,9 +673,11 @@ export default async function handler(req, res) {
         $set: {
           isRunning: true,
           statusDetail:
-            mode === "followup"
-              ? "Engine active: selecting sent Nigerian leads due for 7-day follow-up..."
-              : "Engine active: selecting next pending Nigerian leads for Zoho dispatch...",
+            mode === "breakup"
+              ? "Engine active: selecting Day 7+ leads due for final nudge..."
+              : mode === "followup"
+                ? "Engine active: selecting sent Nigerian leads due for 3-day follow-up..."
+                : "Engine active: selecting next pending Nigerian leads for Zoho dispatch...",
           lastActivity: new Date(),
         },
       },
@@ -574,7 +700,7 @@ export default async function handler(req, res) {
       }
     }
 
-    let pendingLeads = [];
+    let candidateLeads = [];
     if (mode === "followup") {
       const targetEmail = (req.body?.targetEmail || req.query?.targetEmail || "").toLowerCase().trim();
       const followQuery = {
@@ -592,14 +718,14 @@ export default async function handler(req, res) {
         .sort({ sent_at: 1 })
         .limit(targetEmail ? 5 : 300)
         .toArray();
-      pendingLeads = sentCandidates
+      candidateLeads = sentCandidates
         .filter((l) => {
           const cleaned = cleanEmail(l.email);
           if (!cleaned || repliedSet.has(cleaned)) return false;
           if (targetEmail) return true;
-          return getFollowUpElapsedInfo(l.sent_at, 3).isDue;
+          return getFollowUpElapsedInfo(l.first_sent_at || l.sent_at, 3).isDue;
         })
-        .slice(0, batchSize);
+        .slice(0, candidateFetchLimit);
     } else if (mode === "breakup") {
       const targetEmail = (req.body?.targetEmail || req.query?.targetEmail || "").toLowerCase().trim();
       const breakupQuery = {
@@ -617,16 +743,16 @@ export default async function handler(req, res) {
         .sort({ followup_sent_at: 1, sent_at: 1 })
         .limit(targetEmail ? 5 : 300)
         .toArray();
-      pendingLeads = candidates
+      candidateLeads = candidates
         .filter((l) => {
           const cleaned = cleanEmail(l.email);
           if (!cleaned || repliedSet.has(cleaned)) return false;
           if (targetEmail) return true;
-          return getFollowUpElapsedInfo(l.followup_sent_at || l.sent_at, 4).isDue;
+          return getFollowUpElapsedInfo(l.followup_sent_at || l.first_sent_at || l.sent_at, 4).isDue;
         })
-        .slice(0, batchSize);
+        .slice(0, candidateFetchLimit);
     } else {
-      // Find pending deliverable Nigerian SME leads with verified MX servers
+      // Find pending deliverable Nigerian SME leads (excluding all dispatched, blocked, and permanently failed leads)
       const query = {
         email: { $exists: true, $nin: [null, ""] },
         status: {
@@ -635,11 +761,13 @@ export default async function handler(req, res) {
             "followup_sent",
             "breakup_sent",
             "replied",
+            "failed",
             "invalid_domain",
             "invalid_format",
             "skipped_enterprise",
             "skipped_duplicate",
             "skipped_foreign",
+            "skipped_has_website",
             "whatsapp_ready",
             "whatsapp_sent",
             "whatsapp_followup_sent",
@@ -655,78 +783,69 @@ export default async function handler(req, res) {
         query.$or = [{ niche: targetNiche }, { industry: targetNiche }];
       }
 
-      pendingLeads = await db
+      candidateLeads = await db
         .collection(LEADS_COLLECTION)
         .find(query)
-        .limit(batchSize)
+        .sort({ createdAt: 1 })
+        .limit(candidateFetchLimit)
         .toArray();
     }
 
-    if (pendingLeads.length === 0) {
+    if (candidateLeads.length === 0) {
       await db.collection(STATE_COLLECTION).updateOne(
         { _id: "current_state" },
         {
           $set: {
             isRunning: false,
-            statusDetail: "All pending leads in database have been pitched! Batch complete.",
+            statusDetail:
+              mode === "breakup"
+                ? "No Day 7+ leads currently due for closing nudge."
+                : mode === "followup"
+                  ? "No sent leads currently due for 3-day follow-up."
+                  : "All pending leads in database have been pitched! Queue complete.",
             lastActivity: new Date(),
           },
         }
       );
-      await appendLog(db, "Batch complete: No pending leads left in database.");
+      await appendLog(db, `Batch complete: No eligible ${mode} leads left in queue.`);
 
       const finalProgress = await calculateProgress(db);
       return res.status(200).json({
         success: true,
         isCompleted: true,
         isRunning: false,
-        message: "All leads have been pitched. Batch finished.",
+        message: "All eligible leads in queue have been processed.",
         progress: finalProgress,
       });
     }
 
-    // Get today's total sent count across senders
-    const todayPrefix = new Date().toISOString().split("T")[0];
-    const sentTodayCount = await db.collection(LEADS_COLLECTION).countDocuments({
-      status: "sent",
-      sent_at: { $regex: `^${todayPrefix}` },
-    });
-
-    if (sentTodayCount >= TOTAL_DAILY_LIMIT) {
-      await db.collection(STATE_COLLECTION).updateOne(
-        { _id: "current_state" },
-        {
-          $set: {
-            isRunning: false,
-            statusDetail: `Daily safety limit reached (${TOTAL_DAILY_LIMIT} emails sent today). Engine resting until tomorrow 7 AM.`,
-            lastActivity: new Date(),
-          },
-        }
-      );
-      await appendLog(
-        db,
-        `Daily safety ceiling reached (${TOTAL_DAILY_LIMIT} sent today). Pausing to preserve sender reputation.`
-      );
-      const progress = await calculateProgress(db);
-      return res.status(200).json({
-        success: true,
-        isRunning: false,
-        isDailyLimitReached: true,
-        message: `Daily safety limit of ${TOTAL_DAILY_LIMIT} emails has been reached for today.`,
-        progress,
-      });
-    }
-
     const remainingDailyQuota = Math.max(0, TOTAL_DAILY_LIMIT - sentTodayCount);
-    const activeBatchLeads =
-      mode === "send" ? pendingLeads.slice(0, remainingDailyQuota) : pendingLeads;
+    const maxSendsThisCall = Math.min(batchSize, remainingDailyQuota, availableSenders.length);
 
+    const readyToSend = [];
     const dispatchedInThisCall = [];
 
-    for (let i = 0; i < activeBatchLeads.length; i++) {
-      const lead = activeBatchLeads[i];
+    for (const lead of candidateLeads) {
+      if (readyToSend.length >= maxSendsThisCall) break;
+
       const normLead = normalizeLead(lead);
-      const recipient = normLead.email;
+      const cleanedRecipient = cleanEmail(normLead.email);
+
+      if (!cleanedRecipient) {
+        await appendLog(db, `[FORMAT BLOCKED] Excluded invalid/placeholder email '${normLead.email}' (${normLead.business_name}).`);
+        await db.collection(LEADS_COLLECTION).updateOne(
+          { _id: lead._id },
+          {
+            $set: {
+              status: "invalid_format",
+              is_deliverable: false,
+              fail_reason: "Excluded placeholder/invalid email format",
+              verified_at: new Date().toISOString(),
+            },
+          }
+        );
+        continue;
+      }
 
       if (isForeignCity(normLead.city)) {
         await appendLog(db, `[FOREIGN SKIPPED] Excluded non-Nigerian lead ${normLead.business_name} (${normLead.city}).`);
@@ -744,8 +863,8 @@ export default async function handler(req, res) {
         continue;
       }
 
-      if (isEnterpriseOrSkipLead(normLead.business_name, recipient, normLead.website_url, lead.source)) {
-        await appendLog(db, `[ENTERPRISE SKIPPED] Excluded ${normLead.business_name} <${recipient}> from SME outreach.`);
+      if (isEnterpriseOrSkipLead(normLead.business_name, cleanedRecipient, normLead.website_url, lead.source)) {
+        await appendLog(db, `[ENTERPRISE SKIPPED] Excluded ${normLead.business_name} <${cleanedRecipient}> from SME outreach.`);
         await db.collection(LEADS_COLLECTION).updateOne(
           { _id: lead._id },
           {
@@ -760,29 +879,19 @@ export default async function handler(req, res) {
         continue;
       }
 
-      const senderIndex = (sentTodayCount + i) % SENDERS.length;
-      const sender = SENDERS[senderIndex];
-
-      const { subject, plainText, htmlText, pitchTrack } =
-        mode === "breakup"
-          ? generateBreakupContent(normLead, sender)
-          : mode === "followup"
-            ? generateFollowUpContent(normLead, sender)
-            : generatePitchContent(normLead, sender);
-
       // Pre-Flight DNS MX Verification Shield (100% Zero-Bounce Guarantee)
-      const mxCheck = await verifyDomainMx(recipient);
+      const mxCheck = await verifyDomainMx(cleanedRecipient);
       if (!mxCheck.valid) {
         await appendLog(
           db,
-          `[MX SHIELD BLOCKED] Skipped ${recipient}: ${mxCheck.reason}. 100% bounce protection saved sender score.`
+          `[MX SHIELD BLOCKED] Skipped ${cleanedRecipient}: ${mxCheck.reason}. 100% bounce protection saved sender score.`
         );
         await db.collection(LEADS_COLLECTION).updateOne(
           { _id: lead._id },
           {
             $set: {
-              status: "invalid_domain",
-              is_deliverable: false,
+              status: mxCheck.temporary ? "pending" : "invalid_domain",
+              is_deliverable: mxCheck.temporary ? true : false,
               fail_reason: mxCheck.reason,
               verified_at: new Date().toISOString(),
             },
@@ -791,92 +900,116 @@ export default async function handler(req, res) {
         continue;
       }
 
-      const transporter = getTransporter(sender.email);
+      const sender = availableSenders[readyToSend.length];
+      readyToSend.push({ lead, normLead: { ...normLead, email: cleanedRecipient }, sender });
+    }
 
-      const stepText = `[${sentTodayCount + i + 1}/${TOTAL_DAILY_LIMIT}]`;
-      await appendLog(
-        db,
-        `${stepText} [${pitchTrack}] Sending via ${sender.firstName} to ${recipient} (${normLead.business_name})...`
-      );
-
-      // Update state for live UI
+    if (readyToSend.length > 0) {
+      const lastItem = readyToSend[readyToSend.length - 1];
       await db.collection(STATE_COLLECTION).updateOne(
         { _id: "current_state" },
         {
           $set: {
-            currentStep: `${sentTodayCount + i + 1}/${TOTAL_DAILY_LIMIT}`,
-            currentSender: sender.name,
-            currentRecipient: `${recipient} (${normLead.business_name})`,
-            statusDetail: `Delivering ${pitchTrack} pitch to ${normLead.business_name} via ${sender.firstName}...`,
+            currentStep: `${sentTodayCount + readyToSend.length}/${TOTAL_DAILY_LIMIT}`,
+            currentSender: lastItem.sender.name,
+            currentRecipient: `${lastItem.normLead.email} (${lastItem.normLead.business_name})`,
+            statusDetail: `Dispatching ${readyToSend.length} parallel ${mode} pitch(es) via Zoho pool...`,
           },
         }
       );
 
-      try {
-        await transporter.sendMail({
-          from: `"${sender.name}" <${sender.email}>`,
-          to: recipient,
-          replyTo: "kayode@veltrixhub.ng",
-          subject: subject,
-          text: plainText,
-          html: htmlText,
-        });
+      // Dispatch up to 3 emails concurrently (each through its own distinct Zoho mailbox)
+      await Promise.all(
+        readyToSend.map(async ({ lead, normLead, sender }, idx) => {
+          const recipient = normLead.email;
+          const usedBefore = senderCountsToday[sender.email] || 0;
+          const { subject, plainText, htmlText, pitchTrack } =
+            mode === "breakup"
+              ? generateBreakupContent(normLead, sender)
+              : mode === "followup"
+                ? generateFollowUpContent(normLead, sender)
+                : generatePitchContent(normLead, sender);
 
-        const nowIso = new Date().toISOString().replace("T", " ").slice(0, 19);
+          const stepText = `[${sentTodayCount + idx + 1}/${TOTAL_DAILY_LIMIT}]`;
+          await appendLog(
+            db,
+            `${stepText} [${pitchTrack}] Sending via ${sender.firstName} to ${recipient} (${normLead.business_name})...`
+          );
 
-        const nextEmailStatus =
-          mode === "breakup" ? "breakup_sent" : mode === "followup" ? "followup_sent" : "sent";
+          const transporter = getTransporter(sender.email);
+          try {
+            await transporter.sendMail({
+              from: `"${sender.name}" <${sender.email}>`,
+              to: recipient,
+              replyTo: "kayode@veltrixhub.ng",
+              subject: subject,
+              text: plainText,
+              html: htmlText,
+            });
 
-        // Update lead in MongoDB
-        await db.collection(LEADS_COLLECTION).updateOne(
-          { _id: lead._id },
-          {
-            $set: {
+            const nowIso = new Date().toISOString().replace("T", " ").slice(0, 19);
+            const nextEmailStatus =
+              mode === "breakup" ? "breakup_sent" : mode === "followup" ? "followup_sent" : "sent";
+
+            const setUpdate = {
               status: nextEmailStatus,
               first_sent_at: lead.first_sent_at || lead.sent_at || nowIso,
-              ...(mode === "followup" ? { followup_sent_at: nowIso } : {}),
-              ...(mode === "breakup" ? { breakup_sent_at: nowIso } : {}),
-              sent_at: nowIso,
               sent_by: sender.email,
               pitch_track: pitchTrack,
               last_subject: subject,
-            },
-          }
-        );
+              last_email_at: nowIso,
+            };
+            if (mode === "followup") {
+              setUpdate.followup_sent_at = nowIso;
+              if (!lead.sent_at) setUpdate.sent_at = nowIso;
+            } else if (mode === "breakup") {
+              setUpdate.breakup_sent_at = nowIso;
+              if (!lead.sent_at) setUpdate.sent_at = nowIso;
+            } else {
+              setUpdate.sent_at = nowIso;
+            }
 
-        dispatchedInThisCall.push({
-          email: recipient,
-          business_name: lead.business_name,
-          sent_by: sender.email,
-          status: nextEmailStatus,
-        });
+            await db.collection(LEADS_COLLECTION).updateOne(
+              { _id: lead._id },
+              { $set: setUpdate }
+            );
 
-        await appendLog(
-          db,
-          `✓ Delivered to ${recipient} via ${sender.email}. (Account count: ${(sentTodayCount % 25) + 1}/25)`
-        );
-      } catch (sendErr) {
-        console.error(`Error sending to ${recipient}:`, sendErr.message);
-        await appendLog(db, `✗ Error sending to ${recipient}: ${sendErr.message}`);
+            dispatchedInThisCall.push({
+              email: recipient,
+              business_name: lead.business_name,
+              sent_by: sender.email,
+              status: nextEmailStatus,
+            });
 
-        await db.collection(LEADS_COLLECTION).updateOne(
-          { _id: lead._id },
-          {
-            $set: {
+            await appendLog(
+              db,
+              `✓ Delivered to ${recipient} via ${sender.email}. (Account count: ${usedBefore + 1}/${sender.dailyLimit})`
+            );
+          } catch (sendErr) {
+            console.error(`Error sending to ${recipient} via ${sender.email}:`, sendErr.message);
+            await appendLog(db, `✗ Error sending to ${recipient} via ${sender.email}: ${sendErr.message}`);
+
+            await db.collection(LEADS_COLLECTION).updateOne(
+              { _id: lead._id },
+              {
+                $set: {
+                  status: "failed",
+                  fail_reason: sendErr.message,
+                  failed_at: new Date().toISOString(),
+                },
+              }
+            );
+
+            dispatchedInThisCall.push({
+              email: recipient,
+              business_name: lead.business_name,
+              sent_by: sender.email,
               status: "failed",
-              fail_reason: sendErr.message,
-              failed_at: new Date().toISOString(),
-            },
+              error: sendErr.message,
+            });
           }
-        );
-
-        dispatchedInThisCall.push({
-          email: recipient,
-          business_name: lead.business_name,
-          status: "failed",
-          error: sendErr.message,
-        });
-      }
+        })
+      );
     }
 
     const isSingleTarget = Boolean(req.body?.targetEmail || req.query?.targetEmail);
@@ -887,16 +1020,20 @@ export default async function handler(req, res) {
         : mode === "followup"
           ? updatedProgress.followUpDue
           : updatedProgress.pending;
-    const hasMore = !isSingleTarget && remainingTarget > 0 && updatedProgress.sentToday < TOTAL_DAILY_LIMIT;
+    const isDailyLimitReached = updatedProgress.sentToday >= TOTAL_DAILY_LIMIT;
+    const hasMore = !isSingleTarget && remainingTarget > 0 && !isDailyLimitReached;
 
     await db.collection(STATE_COLLECTION).updateOne(
       { _id: "current_state" },
       {
         $set: {
-          isRunning: hasMore,
-          statusDetail: hasMore
-            ? `Batch active. Dispatched ${dispatchedInThisCall.length} emails. Next batch ready.`
-            : "Daily batch dispatch completed.",
+          isRunning: hasMore && !isCronSource,
+          statusDetail:
+            isDailyLimitReached
+              ? `Daily safety limit reached (${updatedProgress.sentToday}/${TOTAL_DAILY_LIMIT}). Engine resting until tomorrow.`
+              : hasMore
+                ? `Batch active. Dispatched ${dispatchedInThisCall.filter((d) => d.status !== "failed").length} emails. Next batch ready.`
+                : "Daily batch dispatch completed.",
           lastActivity: new Date(),
         },
       }
@@ -904,7 +1041,9 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       success: true,
-      isRunning: hasMore,
+      isRunning: hasMore && !isCronSource,
+      isCompleted: !hasMore && remainingTarget === 0,
+      isDailyLimitReached,
       dispatched: dispatchedInThisCall,
       progress: updatedProgress,
       message: `Successfully processed ${dispatchedInThisCall.length} pitches. Total sent today: ${updatedProgress.sentToday}/${TOTAL_DAILY_LIMIT}.`,

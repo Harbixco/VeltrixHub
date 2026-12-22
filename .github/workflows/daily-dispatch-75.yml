@@ -17,7 +17,7 @@ jobs:
           const fs = require("fs");
           const BASE = "https://www.veltrixhub.ng/api/dispatch";
           const DAILY_CAP = 75;
-          const MAX_BATCHES = 35;
+          const MAX_BATCHES = 45;
           const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
           async function getStatus() {
@@ -43,14 +43,14 @@ jobs:
               }
 
               const remainingQuota = DAILY_CAP - sentToday;
-              const batchSize = Math.min(5, remainingQuota);
+              const batchSize = Math.min(3, remainingQuota);
               console.log(`[Batch ${i}/${MAX_BATCHES}] Dispatching ${batchSize} emails (sentToday: ${sentToday}/${DAILY_CAP})...`);
 
               try {
-                const res = await fetch(`${BASE}?mode=send&batchSize=${batchSize}`, {
+                const res = await fetch(`${BASE}?mode=send&batchSize=${batchSize}&source=cron`, {
                   method: "POST",
                   headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ mode: "send", batchSize }),
+                  body: JSON.stringify({ mode: "send", batchSize, source: "cron" }),
                 });
                 if (!res.ok) {
                   console.warn(`Batch ${i} HTTP ${res.status} — refreshing status...`);

@@ -25,6 +25,7 @@ jobs:
               const res = await fetch(`${BASE}?get_leads=true`);
               if (!res.ok) return fallback;
               const data = await res.json();
+              if (typeof data.pending_count === "number") return data.pending_count;
               return (data.leads || []).filter((l) => (l.status || "pending") === "pending").length;
             } catch {
               return fallback;
@@ -51,7 +52,12 @@ jobs:
                   body: JSON.stringify({ mode: "daily", count: Math.max(needed, 5) }),
                 });
                 if (!res.ok) {
-                  console.warn(`Batch ${i} HTTP ${res.status} — syncing DB count...`);
+                  const errText = await res.text().catch(() => "");
+                  console.warn(`Batch ${i} HTTP ${res.status} — ${errText.slice(0, 120)}`);
+                  if (res.status === 502) {
+                    console.error("Fatal upstream Places API error; stopping early.");
+                    break;
+                  }
                 } else {
                   const data = await res.json();
                   const added = Number(data.added_count || 0);
