@@ -28,6 +28,9 @@ import './auto-repair.css';
  * Accessible at: http://localhost:3000/auto-repair
  */
 export default function AutoRepair() {
+  const isFaruqPreview =
+    typeof window !== 'undefined' &&
+    new URLSearchParams(window.location.search).get('ref') === '6b27c1859357ab3631efff68';
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [currentView, setCurrentView] = useState(() => {
     if (typeof window !== 'undefined') {
@@ -70,56 +73,89 @@ export default function AutoRepair() {
   const [contactSubmitted, setContactSubmitted] = useState(false);
   const [selectedService, setSelectedService] = useState('');
 
-  const servicesList = [
-    {
-      id: '01',
-      title: 'Engine diagnostics',
-      desc: 'Clear answers for check engine lights, strange sounds, and rough idling. We identify the exact issue before quoting any work.',
-      icon: <Gauge size={24} strokeWidth={2} />,
-    },
-    {
-      id: '02',
-      title: 'Brake repair',
-      desc: 'Reliable stopping power with ceramic pad installation, rotor resurfacing, and complete hydraulic fluid inspection.',
-      icon: <Disc size={24} strokeWidth={2} />,
-    },
-    {
-      id: '03',
-      title: 'Oil & filter',
-      desc: 'Premium full synthetic and blend motor oils paired with OEM filters, topped off with a courtesy multi-point safety check.',
-      icon: <Droplets size={24} strokeWidth={2} />,
-    },
-    {
-      id: '04',
-      title: 'Transmission',
-      desc: 'Complete fluid exchange, diagnostic solenoid checks, and thorough clutch or gearbox service for smooth gear shifts.',
-      icon: <Cog size={24} strokeWidth={2} />,
-    },
-    {
-      id: '05',
-      title: 'Tires & alignment',
-      desc: 'Computerized four-wheel laser alignment, wheel balancing, and tire rotations to ensure stable highway tracking and even tread wear.',
-      icon: <CircleDot size={24} strokeWidth={2} />,
-    },
-    {
-      id: '06',
-      title: 'Battery care',
-      desc: 'High-accuracy digital charge testing, terminal cleaning, and dependable AGM battery replacements with long-term warranties.',
-      icon: <Zap size={24} strokeWidth={2} />,
-    },
-    {
-      id: '07',
-      title: 'Suspension',
-      desc: 'Shock absorbers, struts, ball joints, and control arms replaced to restore comfortable road handling and cornering control.',
-      icon: <Sliders size={24} strokeWidth={2} />,
-    },
-    {
-      id: '08',
-      title: 'Vehicle maintenance',
-      desc: 'Scheduled 30,000 / 60,000 / 90,000 mile milestone inspections to keep your vehicle running smoothly and protect manufacturer warranties.',
-      icon: <Wrench size={24} strokeWidth={2} />,
-    },
-  ];
+  const servicesList = isFaruqPreview
+    ? [
+        {
+          id: '01',
+          title: 'Engine Repair',
+          desc: 'Complete engine troubleshooting, overhauls, timing belts, gaskets, and mechanical repairs with warranty on workmanship.',
+          icon: <Cog size={24} strokeWidth={2} />,
+        },
+        {
+          id: '02',
+          title: 'Car Diagnostics',
+          desc: 'Clear answers for check engine lights, strange sounds, and rough idling. We identify the exact issue before quoting any work.',
+          icon: <Gauge size={24} strokeWidth={2} />,
+        },
+        {
+          id: '03',
+          title: 'Vehicle Servicing',
+          desc: 'Scheduled 10,000 / 20,000 / 40,000 km maintenance, oil & filter changes, and multi-point safety checks to keep your car reliable.',
+          icon: <Droplets size={24} strokeWidth={2} />,
+        },
+        {
+          id: '04',
+          title: 'Suspension Work',
+          desc: 'Shock absorbers, struts, ball joints, and control arms replaced to restore smooth road handling and driving comfort.',
+          icon: <Sliders size={24} strokeWidth={2} />,
+        },
+        {
+          id: '05',
+          title: 'All Mechanic Work',
+          desc: 'Full mechanical repairs, brakes, transmission, electrical faults, and general auto care — yes, we give warranty on repairs.',
+          icon: <Wrench size={24} strokeWidth={2} />,
+        },
+      ]
+    : [
+        {
+          id: '01',
+          title: 'Engine diagnostics',
+          desc: 'Clear answers for check engine lights, strange sounds, and rough idling. We identify the exact issue before quoting any work.',
+          icon: <Gauge size={24} strokeWidth={2} />,
+        },
+        {
+          id: '02',
+          title: 'Brake repair',
+          desc: 'Reliable stopping power with ceramic pad installation, rotor resurfacing, and complete hydraulic fluid inspection.',
+          icon: <Disc size={24} strokeWidth={2} />,
+        },
+        {
+          id: '03',
+          title: 'Oil & filter',
+          desc: 'Premium full synthetic and blend motor oils paired with OEM filters, topped off with a courtesy multi-point safety check.',
+          icon: <Droplets size={24} strokeWidth={2} />,
+        },
+        {
+          id: '04',
+          title: 'Transmission',
+          desc: 'Complete fluid exchange, diagnostic solenoid checks, and thorough clutch or gearbox service for smooth gear shifts.',
+          icon: <Cog size={24} strokeWidth={2} />,
+        },
+        {
+          id: '05',
+          title: 'Tires & alignment',
+          desc: 'Computerized four-wheel laser alignment, wheel balancing, and tire rotations to ensure stable highway tracking and even tread wear.',
+          icon: <CircleDot size={24} strokeWidth={2} />,
+        },
+        {
+          id: '06',
+          title: 'Battery care',
+          desc: 'High-accuracy digital charge testing, terminal cleaning, and dependable AGM battery replacements with long-term warranties.',
+          icon: <Zap size={24} strokeWidth={2} />,
+        },
+        {
+          id: '07',
+          title: 'Suspension',
+          desc: 'Shock absorbers, struts, ball joints, and control arms replaced to restore comfortable road handling and cornering control.',
+          icon: <Sliders size={24} strokeWidth={2} />,
+        },
+        {
+          id: '08',
+          title: 'Vehicle maintenance',
+          desc: 'Scheduled 30,000 / 60,000 / 90,000 mile milestone inspections to keep your vehicle running smoothly and protect manufacturer warranties.',
+          icon: <Wrench size={24} strokeWidth={2} />,
+        },
+      ];
 
   const heroSlides = [
     {
@@ -140,29 +176,53 @@ export default function AutoRepair() {
     },
   ];
 
-  const reviews = [
-    {
-      quote:
-        'They took the time to explain everything and never made me feel pressured. My car is running beautifully—and I finally feel good about bringing it in.',
-      name: 'Jamie M.',
-      role: 'Customer since 2021',
-      avatar: 'JM',
-    },
-    {
-      quote:
-        'Professional, kind and genuinely thorough. I appreciated the updates throughout the day and the honest advice about what could wait.',
-      name: 'Casey L.',
-      role: 'Customer since 2022',
-      avatar: 'CL',
-    },
-    {
-      quote:
-        'From the first hello to picking up my keys, the whole experience felt easy. It’s a relief to have a shop I can trust.',
-      name: 'Taylor R.',
-      role: 'Customer since 2023',
-      avatar: 'TR',
-    },
-  ];
+  const reviews = isFaruqPreview
+    ? [
+        {
+          quote:
+            'Faruq fix my car well, since then I never get that problem again. I trust am with my car.',
+          name: 'Verified Customer',
+          role: 'Ijako, Ogun State',
+          avatar: 'VC',
+        },
+        {
+          quote:
+            'Professional, kind and genuinely thorough. I appreciated the updates throughout the day and the honest advice about what could wait.',
+          name: 'Casey L.',
+          role: 'Customer since 2022',
+          avatar: 'CL',
+        },
+        {
+          quote:
+            'From the first hello to picking up my keys, the whole experience felt easy. It’s a relief to have a shop I can trust.',
+          name: 'Taylor R.',
+          role: 'Customer since 2023',
+          avatar: 'TR',
+        },
+      ]
+    : [
+        {
+          quote:
+            'They took the time to explain everything and never made me feel pressured. My car is running beautifully—and I finally feel good about bringing it in.',
+          name: 'Jamie M.',
+          role: 'Customer since 2021',
+          avatar: 'JM',
+        },
+        {
+          quote:
+            'Professional, kind and genuinely thorough. I appreciated the updates throughout the day and the honest advice about what could wait.',
+          name: 'Casey L.',
+          role: 'Customer since 2022',
+          avatar: 'CL',
+        },
+        {
+          quote:
+            'From the first hello to picking up my keys, the whole experience felt easy. It’s a relief to have a shop I can trust.',
+          name: 'Taylor R.',
+          role: 'Customer since 2023',
+          avatar: 'TR',
+        },
+      ];
 
   // Auto-advance hero slides
   useEffect(() => {
@@ -204,8 +264,8 @@ export default function AutoRepair() {
           <div className="contact-details-grid">
             <div className="contact-detail-card">
               <span className="contact-detail-label">PHONE & WHATSAPP</span>
-              <a href="https://wa.me/2348087098270" target="_blank" rel="noopener noreferrer" className="contact-detail-val">
-                +234 808 709 8270
+              <a href={isFaruqPreview ? "https://wa.me/2348076527706" : "https://wa.me/2348087098270"} target="_blank" rel="noopener noreferrer" className="contact-detail-val">
+                {isFaruqPreview ? "08076527706" : "+234 808 709 8270"}
               </a>
             </div>
             <div className="contact-detail-card">
@@ -217,16 +277,28 @@ export default function AutoRepair() {
             <div className="contact-detail-card">
               <span className="contact-detail-label">FIND THE SHOP</span>
               <p className="contact-detail-text">
-                124 Industrial Parkway<br />
-                Metro District, Suite 100
+                {isFaruqPreview ? (
+                  <>Ijako, Lagos-Abeokuta Expressway, Ogun State</>
+                ) : (
+                  <>
+                    124 Industrial Parkway<br />
+                    Metro District, Suite 100
+                  </>
+                )}
               </p>
             </div>
             <div className="contact-detail-card">
               <span className="contact-detail-label">WHEN WE'RE HERE</span>
               <p className="contact-detail-text">
-                Monday–Friday <b>8:00 am – 6:00 pm</b><br />
-                Saturday <b>9:00 am – 2:00 pm</b><br />
-                Sunday <b>Closed</b>
+                {isFaruqPreview ? (
+                  <>Everyday: <b>7:00 AM - 7:00 PM</b></>
+                ) : (
+                  <>
+                    Monday–Friday <b>8:00 am – 6:00 pm</b><br />
+                    Saturday <b>9:00 am – 2:00 pm</b><br />
+                    Sunday <b>Closed</b>
+                  </>
+                )}
               </p>
             </div>
           </div>
@@ -766,7 +838,11 @@ export default function AutoRepair() {
           <section className="section-padding text-center" style={{ backgroundColor: '#f8fafc', padding: '3.5rem 1.5rem', borderTop: '1px solid rgba(0,0,0,0.06)' }}>
             <div className="container" style={{ maxWidth: '680px', margin: '0 auto', textAlign: 'center' }}>
               <h2 style={{ fontSize: '1.75rem', fontWeight: 800, marginBottom: '0.75rem', color: 'var(--ink)' }}>Need Service or Have Questions About a Repair?</h2>
-              <p style={{ margin: '0 0 1.75rem', color: '#64748b', fontSize: '1rem', lineHeight: 1.6 }}>Talk directly with an ASE-certified technician or reserve your service appointment online.</p>
+              <p style={{ margin: '0 0 1.75rem', color: '#64748b', fontSize: '1rem', lineHeight: 1.6 }}>
+                {isFaruqPreview
+                  ? 'Talk directly with a certified technician or reserve your service appointment online. Yes, we give warranty on repairs.'
+                  : 'Talk directly with an ASE-certified technician or reserve your service appointment online.'}
+              </p>
               <button onClick={(e) => navigateTo('appointment', e)} className="button button-gold" style={{ padding: '0.85rem 2.25rem', fontSize: '0.95rem' }}>
                 Schedule an Appointment &rarr;
               </button>
@@ -1165,8 +1241,8 @@ export default function AutoRepair() {
             <h2 style={{ fontSize: '1.75rem', fontWeight: 800, marginBottom: '0.75rem', color: 'var(--ink)' }}>Still Have Questions About Your Vehicle?</h2>
             <p style={{ margin: '0 0 1.75rem', color: '#64748b', fontSize: '1rem', lineHeight: 1.6 }}>Call our service desk or message us on WhatsApp for transparent answers and quick estimates.</p>
             <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center', flexWrap: 'wrap' }}>
-              <a href="tel:+2348087098270" className="button button-gold" style={{ padding: '0.85rem 2.25rem', fontSize: '0.95rem', textDecoration: 'none' }}>
-                Call Direct: +234 808 709 8270
+              <a href={isFaruqPreview ? "tel:+2348076527706" : "tel:+2348087098270"} className="button button-gold" style={{ padding: '0.85rem 2.25rem', fontSize: '0.95rem', textDecoration: 'none' }}>
+                {isFaruqPreview ? "Call Direct: 08076527706" : "Call Direct: +234 808 709 8270"}
               </a>
               <button onClick={(e) => navigateTo('appointment', e)} className="button button--outline" style={{ padding: '0.85rem 2.25rem', fontSize: '0.95rem' }}>
                 Book an Appointment &rarr;
@@ -1206,7 +1282,9 @@ export default function AutoRepair() {
                 Full-service auto repair shop delivering honest digital inspections, precision diagnostics, and manufacturer-certified maintenance for all makes and models.
               </p>
               <div style={{ fontSize: "0.8125rem", color: "#64748B" }}>
-                ASE Certified • 24-Month / 24,000-Mile Warranty • Modern Diagnostics
+                {isFaruqPreview
+                  ? "Yes, We Give Warranty on Repairs • Modern Diagnostics • All Mechanic Work"
+                  : "ASE Certified • 24-Month / 24,000-Mile Warranty • Modern Diagnostics"}
               </div>
             </div>
 
@@ -1214,13 +1292,25 @@ export default function AutoRepair() {
             <div className="footer-col">
               <h4>Our Services</h4>
               <div className="footer-links">
-                <a href="#services" onClick={(e) => navigateTo('services', e)} className="footer-link">Computer Diagnostics</a>
-                <a href="#services" onClick={(e) => navigateTo('services', e)} className="footer-link">Brake Repair & Replacement</a>
-                <a href="#services" onClick={(e) => navigateTo('services', e)} className="footer-link">Engine & Transmission Care</a>
-                <a href="#services" onClick={(e) => navigateTo('services', e)} className="footer-link">Oil, Lube & Filter Service</a>
-                <a href="#services" onClick={(e) => navigateTo('services', e)} className="footer-link">Suspension & Steering</a>
-                <a href="#services" onClick={(e) => navigateTo('services', e)} className="footer-link">A/C & Climate Systems</a>
-                <a href="#services" onClick={(e) => navigateTo('services', e)} className="footer-link">Tire Service & Alignment</a>
+                {isFaruqPreview ? (
+                  <>
+                    <a href="#services" onClick={(e) => navigateTo('services', e)} className="footer-link">Engine Repair</a>
+                    <a href="#services" onClick={(e) => navigateTo('services', e)} className="footer-link">Car Diagnostics</a>
+                    <a href="#services" onClick={(e) => navigateTo('services', e)} className="footer-link">Vehicle Servicing</a>
+                    <a href="#services" onClick={(e) => navigateTo('services', e)} className="footer-link">Suspension Work</a>
+                    <a href="#services" onClick={(e) => navigateTo('services', e)} className="footer-link">All Mechanic Work</a>
+                  </>
+                ) : (
+                  <>
+                    <a href="#services" onClick={(e) => navigateTo('services', e)} className="footer-link">Computer Diagnostics</a>
+                    <a href="#services" onClick={(e) => navigateTo('services', e)} className="footer-link">Brake Repair & Replacement</a>
+                    <a href="#services" onClick={(e) => navigateTo('services', e)} className="footer-link">Engine & Transmission Care</a>
+                    <a href="#services" onClick={(e) => navigateTo('services', e)} className="footer-link">Oil, Lube & Filter Service</a>
+                    <a href="#services" onClick={(e) => navigateTo('services', e)} className="footer-link">Suspension & Steering</a>
+                    <a href="#services" onClick={(e) => navigateTo('services', e)} className="footer-link">A/C & Climate Systems</a>
+                    <a href="#services" onClick={(e) => navigateTo('services', e)} className="footer-link">Tire Service & Alignment</a>
+                  </>
+                )}
               </div>
             </div>
 
@@ -1246,7 +1336,9 @@ export default function AutoRepair() {
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" /></svg>
                   <div>
                     <span style={{ display: "block", fontSize: "0.75rem", textTransform: "uppercase", color: "#64748B" }}>WhatsApp / Phone</span>
-                    <a href="https://wa.me/2348087098270" target="_blank" rel="noopener noreferrer" style={{ color: "#ffffff", fontWeight: "600" }}>+234 808 709 8270</a>
+                    <a href={isFaruqPreview ? "https://wa.me/2348076527706" : "https://wa.me/2348087098270"} target="_blank" rel="noopener noreferrer" style={{ color: "#ffffff", fontWeight: "600" }}>
+                      {isFaruqPreview ? "08076527706" : "+234 808 709 8270"}
+                    </a>
                   </div>
                 </div>
 
@@ -1262,7 +1354,9 @@ export default function AutoRepair() {
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z" /><circle cx="12" cy="10" r="3" /></svg>
                   <div>
                     <span style={{ display: "block", fontSize: "0.75rem", textTransform: "uppercase", color: "#64748B" }}>Workshop Location</span>
-                    <span style={{ color: "#ffffff", fontWeight: "600", fontSize: "0.9375rem" }}>Lagos, Nigeria & Surrounding</span>
+                    <span style={{ color: "#ffffff", fontWeight: "600", fontSize: "0.9375rem" }}>
+                      {isFaruqPreview ? "Ijako, Lagos-Abeokuta Expressway, Ogun State" : "Lagos, Nigeria & Surrounding"}
+                    </span>
                   </div>
                 </div>
 
@@ -1270,7 +1364,9 @@ export default function AutoRepair() {
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></svg>
                   <div>
                     <span style={{ display: "block", fontSize: "0.75rem", textTransform: "uppercase", color: "#64748B" }}>Operating Hours</span>
-                    <span style={{ color: "#CBD5E1", fontSize: "0.875rem" }}>Mon - Fri: 7:30 AM – 6:00 PM | Sat: 8:00 AM – 2:00 PM</span>
+                    <span style={{ color: "#CBD5E1", fontSize: "0.875rem" }}>
+                      {isFaruqPreview ? "Everyday: 7:00 AM - 7:00 PM" : "Mon - Fri: 7:30 AM – 6:00 PM | Sat: 8:00 AM – 2:00 PM"}
+                    </span>
                   </div>
                 </div>
               </div>
